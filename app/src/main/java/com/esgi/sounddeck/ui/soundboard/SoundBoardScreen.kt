@@ -1,4 +1,9 @@
 package com.esgi.sounddeck.ui.soundboard
 
-class SoundBoardScreen {
+import androidx.compose.runtime.Composable
+import com.esgi.sounddeck.ui.components.PlaceholderScreen
+
+@Composable
+fun SoundboardScreen() {
+    PlaceholderScreen(title = "Soundboard")
 }
