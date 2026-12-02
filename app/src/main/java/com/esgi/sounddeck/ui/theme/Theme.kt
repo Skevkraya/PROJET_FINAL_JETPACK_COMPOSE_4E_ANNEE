@@ -37,12 +37,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 /**
- * Thème de SoundDeck, à placer autour de toute l'interface (dans MainActivity.setContent).
+ * Thème de SoundDeck
  *
- * @param darkTheme true pour le thème sombre. Par défaut, suit le réglage du téléphone.
- *                  (T26 : on y passera le choix de l'écran Paramètres.)
- * @param dynamicColor couleurs tirées du fond d'écran (Android 12+). Désactivées par défaut
- *                     pour garder l'identité visuelle de la maquette.
+ * @param darkTheme
+ * @param dynamicColor
  */
 @Composable
 fun SoundDeckTheme(
