@@ -49,6 +49,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.media3.exoplayer)
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -70,6 +71,7 @@ kover {
                 classes(
                     "com.esgi.sounddeck.MainActivity",
                     "com.esgi.sounddeck.SoundDeckApplication",
+                    "com.esgi.sounddeck.audio.ExoAudioPlayer",
                     "*ComposableSingletons*",
                     "*.BuildConfig",
                 )
