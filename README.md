@@ -24,6 +24,7 @@ Sous Windows, remplacer `./gradlew` par `.\gradlew`.
 
 Conformément au sujet, les tests unitaires portent sur les ViewModels, les repositories et la logique métier.
 Sont exclus du calcul : les fonctions `@Composable` et `@Preview` (interface), le package `ui.theme`,
-`MainActivity`, `SoundDeckApplication` et les classes générées (`BuildConfig`, `ComposableSingletons`).
+`MainActivity`, `SoundDeckApplication`, `ExoAudioPlayer` (lecture audio réelle, qui nécessite un appareil ;
+les ViewModels sont testés avec `FakeAudioPlayer`) et les classes générées (`BuildConfig`, `ComposableSingletons`).
 
 Outils : JUnit 4, MockK, kotlinx-coroutines-test, Turbine, Kover.
