@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kover)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -50,6 +51,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -58,6 +62,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
@@ -72,6 +77,11 @@ kover {
                     "com.esgi.sounddeck.MainActivity",
                     "com.esgi.sounddeck.SoundDeckApplication",
                     "com.esgi.sounddeck.audio.ExoAudioPlayer",
+                    "com.esgi.sounddeck.data.DefaultAppContainer",
+                    "com.esgi.sounddeck.data.local.SoundDeckDatabase*",
+                    "com.esgi.sounddeck.data.local.SeedCallback",
+                    "*_Impl",
+                    "*_Impl$*",
                     "*ComposableSingletons*",
                     "*.BuildConfig",
                 )
