@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.esgi.sounddeck.data.local.SoundDeckDatabase.Companion.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.data.local.entity.SoundboardButtonEntity
+import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
