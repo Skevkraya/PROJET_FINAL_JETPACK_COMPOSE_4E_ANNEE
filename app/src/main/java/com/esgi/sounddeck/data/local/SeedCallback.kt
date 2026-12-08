@@ -2,7 +2,7 @@ package com.esgi.sounddeck.data.local
 
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.esgi.sounddeck.data.local.SoundDeckDatabase.Companion.HOME_SOUNDBOARD_ID
+import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.SoundOrigin
 
 /** Inserts the "Accueil" soundboard and the bundled demo sounds when the database is first created. */

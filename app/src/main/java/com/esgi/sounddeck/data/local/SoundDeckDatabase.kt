@@ -25,7 +25,6 @@ abstract class SoundDeckDatabase : RoomDatabase() {
     abstract fun soundboardButtonDao(): SoundboardButtonDao
 
     companion object {
-        const val HOME_SOUNDBOARD_ID = 1L
         private const val DATABASE_NAME = "sounddeck.db"
 
         fun create(context: Context): SoundDeckDatabase =
