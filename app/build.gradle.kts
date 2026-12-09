@@ -78,6 +78,7 @@ kover {
                     "com.esgi.sounddeck.MainActivity",
                     "com.esgi.sounddeck.SoundDeckApplication",
                     "com.esgi.sounddeck.audio.ExoAudioPlayer",
+                    "com.esgi.sounddeck.audio.MediaAudioRecorder",
                     "com.esgi.sounddeck.data.DefaultAppContainer",
                     "com.esgi.sounddeck.data.local.SoundDeckDatabase*",
                     "com.esgi.sounddeck.data.local.SeedCallback",
