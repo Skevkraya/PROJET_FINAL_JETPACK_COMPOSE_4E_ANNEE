@@ -27,3 +27,21 @@ val onSurfaceDark = Color(0xFFE5E4EA)
 val onSurfaceVariantDark = Color(0xFFC7C5D0)
 val surfaceContainerDark = Color(0xFF201F25)
 val outlineDark = Color(0xFF908F99)
+
+// ---- Soundboard tiles ----
+val tileColorsLight = listOf(
+    Color(0xFFE1E0FF),
+    Color(0xFFFFD9E2),
+    Color(0xFFFFDCBE),
+    Color(0xFFC8EFD4),
+    Color(0xFFD5E4FF),
+    Color(0xFFEADDFF),
+)
+val tileColorsDark = listOf(
+    Color(0xFF34408F),
+    Color(0xFF5D3848),
+    Color(0xFF5A4512),
+    Color(0xFF1F4D37),
+    Color(0xFF1F4A6E),
+    Color(0xFF473F63),
+)

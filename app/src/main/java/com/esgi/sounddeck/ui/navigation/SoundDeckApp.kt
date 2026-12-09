@@ -28,7 +28,7 @@ import com.esgi.sounddeck.ui.library.LibraryScreen
 import com.esgi.sounddeck.ui.record.RecordScreen
 import com.esgi.sounddeck.ui.search.SearchScreen
 import com.esgi.sounddeck.ui.settings.SettingsScreen
-import com.esgi.sounddeck.ui.soundboard.SoundboardScreen
+import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
 
 /**
  * Composable racine de l'application : les barres (haut et bas) + la zone de navigation.
@@ -88,7 +88,7 @@ fun SoundDeckApp() {
             startDestination = Routes.SOUNDBOARD,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(Routes.SOUNDBOARD) { SoundboardScreen() }
+            composable(Routes.SOUNDBOARD) { SoundboardRoute() }
             composable(Routes.LIBRARY) {
                 LibraryScreen(onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) })
             }
