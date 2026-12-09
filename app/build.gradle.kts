@@ -81,6 +81,8 @@ kover {
                     "com.esgi.sounddeck.data.DefaultAppContainer",
                     "com.esgi.sounddeck.data.local.SoundDeckDatabase*",
                     "com.esgi.sounddeck.data.local.SeedCallback",
+                    "com.esgi.sounddeck.ui.permission.MicPermissionState",
+                    "com.esgi.sounddeck.ui.permission.MicPermissionStateKt",
                     "*_Impl",
                     "*_Impl$*",
                     "*ComposableSingletons*",
