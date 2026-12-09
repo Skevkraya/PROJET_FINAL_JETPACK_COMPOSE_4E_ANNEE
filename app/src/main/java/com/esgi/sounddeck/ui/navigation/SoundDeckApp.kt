@@ -25,7 +25,7 @@ import com.esgi.sounddeck.R
 import com.esgi.sounddeck.ui.detail.SoundDetailScreen
 import com.esgi.sounddeck.ui.edit.EditSoundScreen
 import com.esgi.sounddeck.ui.library.LibraryScreen
-import com.esgi.sounddeck.ui.record.RecordScreen
+import com.esgi.sounddeck.ui.record.RecordRoute
 import com.esgi.sounddeck.ui.search.SearchScreen
 import com.esgi.sounddeck.ui.settings.SettingsScreen
 import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
@@ -93,7 +93,7 @@ fun SoundDeckApp() {
                 LibraryScreen(onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) })
             }
             composable(Routes.SEARCH) { SearchScreen() }
-            composable(Routes.RECORD) { RecordScreen() }
+            composable(Routes.RECORD) { RecordRoute() }
             composable(Routes.SETTINGS) { SettingsScreen() }
 
             // Route avec argument : on déclare son nom et son type (Long).
