@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kover)
     alias(libs.plugins.ksp)
+}
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -19,6 +26,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField(
+            "String",
+            "FREESOUND_API_KEY",
+            "\"${localProperties.getProperty("FREESOUND_API_KEY", "")}\"",
+        )
     }
 
     buildTypes {
@@ -35,6 +48,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -55,6 +69,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging.interceptor)
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -79,6 +96,7 @@ kover {
                     "com.esgi.sounddeck.SoundDeckApplication",
                     "com.esgi.sounddeck.audio.ExoAudioPlayer",
                     "com.esgi.sounddeck.data.DefaultAppContainer",
+                    "com.esgi.sounddeck.data.remote.FreesoundApiFactory*",
                     "com.esgi.sounddeck.data.local.SoundDeckDatabase*",
                     "com.esgi.sounddeck.data.local.SeedCallback",
                     "com.esgi.sounddeck.ui.permission.MicPermissionState",
