@@ -1,13 +1,17 @@
 package com.esgi.sounddeck.data
 
 import android.content.Context
+import com.esgi.sounddeck.BuildConfig
 import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.ExoAudioPlayer
 import com.esgi.sounddeck.data.file.InternalSoundFileStorage
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.data.local.SoundDeckDatabase
+import com.esgi.sounddeck.data.remote.FreesoundApiFactory
+import com.esgi.sounddeck.data.repository.RemoteFreesoundRepository
 import com.esgi.sounddeck.data.repository.RoomSoundRepository
 import com.esgi.sounddeck.data.repository.RoomSoundboardRepository
+import com.esgi.sounddeck.domain.repository.FreesoundRepository
 import com.esgi.sounddeck.domain.repository.SoundRepository
 import com.esgi.sounddeck.domain.repository.SoundboardRepository
 import java.io.File
@@ -16,7 +20,7 @@ interface AppContainer {
     val soundRepository: SoundRepository
     val soundboardRepository: SoundboardRepository
     val soundFileStorage: SoundFileStorage
-    // T11 : val freesoundRepository: FreesoundRepository
+    val freesoundRepository: FreesoundRepository
 
     /** Creates a new player; the caller owns it and must release it. */
     fun createAudioPlayer(): AudioPlayer
@@ -39,6 +43,14 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val soundboardRepository: SoundboardRepository by lazy {
         RoomSoundboardRepository(database.soundboardDao(), database.soundboardButtonDao())
+    }
+
+    override val freesoundRepository: FreesoundRepository by lazy {
+        val api = FreesoundApiFactory.create(
+            apiKey = BuildConfig.FREESOUND_API_KEY,
+            enableLogging = BuildConfig.DEBUG,
+        )
+        RemoteFreesoundRepository(api)
     }
 
     override fun createAudioPlayer(): AudioPlayer = ExoAudioPlayer(context)
