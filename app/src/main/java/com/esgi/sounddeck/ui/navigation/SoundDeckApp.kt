@@ -24,7 +24,7 @@ import androidx.navigation.navArgument
 import com.esgi.sounddeck.R
 import com.esgi.sounddeck.ui.detail.SoundDetailScreen
 import com.esgi.sounddeck.ui.edit.EditSoundScreen
-import com.esgi.sounddeck.ui.library.LibraryScreen
+import com.esgi.sounddeck.ui.library.LibraryRoute
 import com.esgi.sounddeck.ui.record.RecordScreen
 import com.esgi.sounddeck.ui.search.SearchScreen
 import com.esgi.sounddeck.ui.settings.SettingsScreen
@@ -90,7 +90,11 @@ fun SoundDeckApp() {
         ) {
             composable(Routes.SOUNDBOARD) { SoundboardRoute() }
             composable(Routes.LIBRARY) {
-                LibraryScreen(onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) })
+                LibraryRoute(
+                    onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) },
+                    onRecord = { navController.navigateToTab(TopLevelDestination.RECORD) },
+                    onSearch = { navController.navigateToTab(TopLevelDestination.SEARCH) },
+                )
             }
             composable(Routes.SEARCH) { SearchScreen() }
             composable(Routes.RECORD) { RecordScreen() }
