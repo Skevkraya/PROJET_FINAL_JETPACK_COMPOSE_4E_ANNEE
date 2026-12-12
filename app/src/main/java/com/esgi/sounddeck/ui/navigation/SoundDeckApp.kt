@@ -26,7 +26,7 @@ import com.esgi.sounddeck.ui.detail.SoundDetailScreen
 import com.esgi.sounddeck.ui.edit.EditSoundScreen
 import com.esgi.sounddeck.ui.library.LibraryRoute
 import com.esgi.sounddeck.ui.record.RecordScreen
-import com.esgi.sounddeck.ui.search.SearchScreen
+import com.esgi.sounddeck.ui.search.SearchRoute
 import com.esgi.sounddeck.ui.settings.SettingsScreen
 import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
 
@@ -96,7 +96,7 @@ fun SoundDeckApp() {
                     onSearch = { navController.navigateToTab(TopLevelDestination.SEARCH) },
                 )
             }
-            composable(Routes.SEARCH) { SearchScreen() }
+            composable(Routes.SEARCH) { SearchRoute() }
             composable(Routes.RECORD) { RecordScreen() }
             composable(Routes.SETTINGS) { SettingsScreen() }
 
