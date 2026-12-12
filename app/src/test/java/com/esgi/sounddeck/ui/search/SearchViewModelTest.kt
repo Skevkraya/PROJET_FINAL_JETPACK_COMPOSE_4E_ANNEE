@@ -182,4 +182,26 @@ class SearchViewModelTest {
 
         assertTrue(audioPlayer.state.value.playingIds.isEmpty())
     }
+
+    @Test
+    fun `results kept from an earlier search are shown as offline`() = runTest {
+        freesoundRepository.defaultResult = SearchResult.Success(listOf(applause), isFromCache = true)
+        val viewModel = createViewModel()
+
+        search(viewModel, "applause")
+
+        val content = viewModel.uiState.value.content as SearchContent.Results
+        assertTrue(content.isOffline)
+        assertEquals(listOf("Applause small room"), content.items.map { it.name })
+    }
+
+    @Test
+    fun `recent searches are exposed to the screen`() = runTest {
+        val viewModel = createViewModel()
+        advanceTimeBy(SearchViewModel.DEBOUNCE_MS + 1)
+
+        freesoundRepository.recentSearches.value = listOf("horn", "applause")
+
+        assertEquals(listOf("horn", "applause"), viewModel.uiState.value.recentSearches)
+    }
 }
