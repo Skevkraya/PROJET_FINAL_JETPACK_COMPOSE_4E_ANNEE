@@ -1,8 +1,10 @@
 package com.esgi.sounddeck.data.local.mapper
 
 import com.esgi.sounddeck.data.local.entity.ButtonWithSound
+import com.esgi.sounddeck.data.local.entity.CachedSearchResultEntity
 import com.esgi.sounddeck.data.local.entity.SoundEntity
 import com.esgi.sounddeck.data.local.entity.SoundboardEntity
+import com.esgi.sounddeck.domain.model.FreesoundSound
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.Soundboard
 import com.esgi.sounddeck.domain.model.SoundboardButton
@@ -40,4 +42,25 @@ fun ButtonWithSound.toDomain(): SoundboardButton = SoundboardButton(
     soundboardId = button.soundboardId,
     position = button.position,
     sound = sound.toDomain(),
+)
+
+fun CachedSearchResultEntity.toDomain(): FreesoundSound = FreesoundSound(
+    freesoundId = freesoundId,
+    name = name,
+    durationMs = durationMs,
+    author = author,
+    previewUrl = previewUrl,
+    license = license,
+)
+
+fun FreesoundSound.toCacheEntity(searchText: String, position: Int, cachedAt: Long) = CachedSearchResultEntity(
+    searchText = searchText,
+    position = position,
+    freesoundId = freesoundId,
+    name = name,
+    durationMs = durationMs,
+    author = author,
+    previewUrl = previewUrl,
+    license = license,
+    cachedAt = cachedAt,
 )
