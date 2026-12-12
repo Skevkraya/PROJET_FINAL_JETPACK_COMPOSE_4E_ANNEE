@@ -1,0 +1,112 @@
+package com.esgi.sounddeck.ui.search
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.esgi.sounddeck.R
+
+@Composable
+fun SearchResultItem(
+    item: SearchResultUi,
+    onTogglePreview: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        PreviewButton(item, onTogglePreview)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (item.hasFailed) "Extrait indisponible" else item.details,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (item.hasFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewButton(item: SearchResultUi, onTogglePreview: () -> Unit) {
+    val description = if (item.isPlaying || item.isBuffering) "Arrêter l'extrait" else "Écouter l'extrait"
+    if (item.isPlaying || item.isBuffering) {
+        FilledIconButton(onClick = onTogglePreview) {
+            if (item.isBuffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            } else {
+                Icon(painterResource(R.drawable.ic_pause), contentDescription = description)
+            }
+        }
+    } else {
+        FilledTonalIconButton(onClick = onTogglePreview) {
+            Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = description)
+        }
+    }
+}
+
+/** Grey placeholder shown while results are loading. */
+@Composable
+fun SearchResultSkeleton(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .background(color, CircleShape),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SkeletonLine(width = 160.dp)
+            SkeletonLine(width = 96.dp)
+        }
+    }
+}
+
+@Composable
+private fun SkeletonLine(width: Dp) {
+    Box(
+        Modifier
+            .size(width = width, height = 12.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)),
+    )
+}
