@@ -1,14 +1,288 @@
-// ui/detail/SoundDetailScreen.kt
 package com.esgi.sounddeck.ui.detail
 
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import com.esgi.sounddeck.ui.components.PlaceholderScreen
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.esgi.sounddeck.R
+import com.esgi.sounddeck.ui.theme.SoundDeckTheme
 
 @Composable
-fun SoundDetailScreen(soundId: Long, onEdit: (Long) -> Unit) {
-    PlaceholderScreen(title = "Détail du son n° $soundId") {
-        Button(onClick = { onEdit(soundId) }) { Text("Éditer") }
+fun SoundDetailRoute(
+    onBack: () -> Unit,
+    viewModel: SoundDetailViewModel = viewModel(factory = SoundDetailViewModel.Factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStopPlayback() }
+    LaunchedEffect(uiState) {
+        if (uiState == SoundDetailUiState.Deleted) onBack()
+    }
+
+    SoundDetailScreen(
+        uiState = uiState,
+        onTogglePlay = viewModel::onTogglePlay,
+        onToggleFavorite = viewModel::onToggleFavorite,
+        onToggleSoundboard = viewModel::onToggleSoundboard,
+        onDelete = viewModel::onDelete,
+    )
+}
+
+@Composable
+fun SoundDetailScreen(
+    uiState: SoundDetailUiState,
+    onTogglePlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleSoundboard: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize()) {
+        when (uiState) {
+            SoundDetailUiState.Loading, SoundDetailUiState.Deleted ->
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+            SoundDetailUiState.NotFound -> Text(
+                text = "Ce son n'existe plus.",
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(32.dp),
+            )
+            is SoundDetailUiState.Loaded -> SoundDetail(
+                state = uiState,
+                onTogglePlay = onTogglePlay,
+                onToggleFavorite = onToggleFavorite,
+                onToggleSoundboard = onToggleSoundboard,
+                onDelete = onDelete,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoundDetail(
+    state: SoundDetailUiState.Loaded,
+    onTogglePlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleSoundboard: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val sound = state.sound
+    var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        PlayerCard(duration = sound.duration, isPlaying = state.isPlaying, onTogglePlay = onTogglePlay)
+
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = sound.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        painter = painterResource(if (sound.isFavorite) R.drawable.ic_star else R.drawable.ic_star_border),
+                        contentDescription = if (sound.isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Text(
+                text = sound.origin,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SoundboardButton(isOnSoundboard = state.isOnSoundboard, onClick = onToggleSoundboard)
+
+        Column {
+            InfoRow("Durée", sound.duration)
+            InfoRow("Ajouté le", sound.addedOn)
+            sound.author?.let { InfoRow("Auteur", it) }
+            sound.license?.let { InfoRow("Licence", it) }
+        }
+
+        TextButton(
+            onClick = { isDeleteDialogOpen = true },
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Icon(painterResource(R.drawable.ic_delete), contentDescription = null, Modifier.size(18.dp))
+            Text("Supprimer le son", Modifier.padding(start = 8.dp))
+        }
+    }
+
+    if (isDeleteDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { isDeleteDialogOpen = false },
+            title = { Text("Supprimer « ${sound.name} » ?") },
+            text = { Text("Le son sera retiré de la bibliothèque et de tes soundboards. Cette action est définitive.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isDeleteDialogOpen = false
+                        onDelete()
+                    },
+                ) {
+                    Text("Supprimer", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { isDeleteDialogOpen = false }) { Text("Annuler") } },
+        )
+    }
+}
+
+@Composable
+private fun PlayerCard(duration: String, isPlaying: Boolean, onTogglePlay: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                    contentDescription = if (isPlaying) "Arrêter" else "Écouter",
+                )
+            }
+            Text(
+                text = if (isPlaying) "En lecture · $duration" else duration,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoundboardButton(isOnSoundboard: Boolean, onClick: () -> Unit) {
+    if (isOnSoundboard) {
+        FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp))
+            Text("Sur la soundboard", Modifier.padding(start = 8.dp))
+        }
+    } else {
+        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
+            Text("Ajouter à la soundboard", Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    HorizontalDivider()
+}
+
+private val previewSound = SoundDetailUi(
+    name = "Applaudissements",
+    uri = "",
+    origin = "Importé du catalogue Freesound",
+    duration = "0:04",
+    addedOn = "18 nov. 2026",
+    author = "alice",
+    license = "CC BY 4.0",
+    isFavorite = true,
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun SoundDetailScreenPreview() {
+    SoundDeckTheme {
+        SoundDetailScreen(
+            uiState = SoundDetailUiState.Loaded(previewSound, homeButtonId = 1, isPlaying = false),
+            onTogglePlay = {},
+            onToggleFavorite = {},
+            onToggleSoundboard = {},
+            onDelete = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RecordedSoundDetailPreview() {
+    val recorded = previewSound.copy(
+        name = "Mon rire",
+        origin = "Enregistré au micro",
+        author = null,
+        license = null,
+        isFavorite = false,
+    )
+    SoundDeckTheme {
+        SoundDetailScreen(
+            uiState = SoundDetailUiState.Loaded(recorded, homeButtonId = null, isPlaying = true),
+            onTogglePlay = {},
+            onToggleFavorite = {},
+            onToggleSoundboard = {},
+            onDelete = {},
+        )
     }
 }
