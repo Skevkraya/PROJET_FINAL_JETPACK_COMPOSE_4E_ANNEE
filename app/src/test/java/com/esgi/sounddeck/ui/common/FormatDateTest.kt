@@ -24,4 +24,9 @@ class FormatDateTest {
         assertEquals("18 nov.", formatShortDate(lateEveningUtc, ZoneOffset.UTC))
         assertEquals("19 nov.", formatShortDate(lateEveningUtc, ZoneId.of("Europe/Paris")))
     }
+
+    @Test
+    fun `long date adds the year`() {
+        assertEquals("18 nov. 2026", formatLongDate(epochMillis("2026-11-18T10:00:00"), ZoneOffset.UTC))
+    }
 }
