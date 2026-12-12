@@ -30,6 +30,7 @@ fun SearchResultItem(
     item: SearchResultUi,
     onTogglePreview: () -> Unit,
     modifier: Modifier = Modifier,
+    isPreviewEnabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
@@ -38,7 +39,7 @@ fun SearchResultItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        PreviewButton(item, onTogglePreview)
+        PreviewButton(item, onTogglePreview, isPreviewEnabled)
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.name,
@@ -58,10 +59,10 @@ fun SearchResultItem(
 }
 
 @Composable
-private fun PreviewButton(item: SearchResultUi, onTogglePreview: () -> Unit) {
+private fun PreviewButton(item: SearchResultUi, onTogglePreview: () -> Unit, enabled: Boolean) {
     val description = if (item.isPlaying || item.isBuffering) "Arrêter l'extrait" else "Écouter l'extrait"
     if (item.isPlaying || item.isBuffering) {
-        FilledIconButton(onClick = onTogglePreview) {
+        FilledIconButton(onClick = onTogglePreview, enabled = enabled) {
             if (item.isBuffering) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
@@ -73,7 +74,7 @@ private fun PreviewButton(item: SearchResultUi, onTogglePreview: () -> Unit) {
             }
         }
     } else {
-        FilledTonalIconButton(onClick = onTogglePreview) {
+        FilledTonalIconButton(onClick = onTogglePreview, enabled = enabled) {
             Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = description)
         }
     }

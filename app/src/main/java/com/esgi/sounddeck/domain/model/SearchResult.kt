@@ -1,7 +1,9 @@
 package com.esgi.sounddeck.domain.model
 
 sealed interface SearchResult {
-    data class Success(val sounds: List<FreesoundSound>) : SearchResult
+    /** @property isFromCache the network was unreachable: these are the results of an earlier search. */
+    data class Success(val sounds: List<FreesoundSound>, val isFromCache: Boolean = false) : SearchResult
+
     data class Failure(val error: SearchError) : SearchResult
 }
 

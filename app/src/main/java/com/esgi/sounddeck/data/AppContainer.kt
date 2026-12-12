@@ -8,7 +8,8 @@ import com.esgi.sounddeck.data.file.InternalSoundFileStorage
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.data.local.SoundDeckDatabase
 import com.esgi.sounddeck.data.remote.FreesoundApiFactory
-import com.esgi.sounddeck.data.repository.RemoteFreesoundRepository
+import com.esgi.sounddeck.data.remote.FreesoundRemoteDataSource
+import com.esgi.sounddeck.data.repository.CachedFreesoundRepository
 import com.esgi.sounddeck.data.repository.RoomSoundRepository
 import com.esgi.sounddeck.data.repository.RoomSoundboardRepository
 import com.esgi.sounddeck.domain.repository.FreesoundRepository
@@ -50,7 +51,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             apiKey = BuildConfig.FREESOUND_API_KEY,
             enableLogging = BuildConfig.DEBUG,
         )
-        RemoteFreesoundRepository(api)
+        CachedFreesoundRepository(FreesoundRemoteDataSource(api), database.searchCacheDao())
     }
 
     override fun createAudioPlayer(): AudioPlayer = ExoAudioPlayer(context)

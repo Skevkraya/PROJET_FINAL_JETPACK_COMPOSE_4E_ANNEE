@@ -1,17 +1,16 @@
-package com.esgi.sounddeck.data.repository
+package com.esgi.sounddeck.data.remote
 
-import com.esgi.sounddeck.data.remote.FreesoundApi
 import com.esgi.sounddeck.data.remote.mapper.toDomain
 import com.esgi.sounddeck.domain.model.SearchError
 import com.esgi.sounddeck.domain.model.SearchResult
-import com.esgi.sounddeck.domain.repository.FreesoundRepository
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
 
-class RemoteFreesoundRepository(private val api: FreesoundApi) : FreesoundRepository {
+/** Searches the Freesound catalog over the network; errors are returned as [SearchResult.Failure]. */
+class FreesoundRemoteDataSource(private val api: FreesoundApi) {
 
-    override suspend fun search(query: String): SearchResult {
+    suspend fun search(query: String): SearchResult {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isEmpty()) return SearchResult.Success(emptyList())
 

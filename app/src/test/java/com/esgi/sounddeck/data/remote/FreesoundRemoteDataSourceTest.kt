@@ -1,8 +1,5 @@
-package com.esgi.sounddeck.data.repository
+package com.esgi.sounddeck.data.remote
 
-import com.esgi.sounddeck.data.remote.FakeFreesoundApi
-import com.esgi.sounddeck.data.remote.freesoundSoundDto
-import com.esgi.sounddeck.data.remote.searchResponse
 import com.esgi.sounddeck.domain.model.SearchError
 import com.esgi.sounddeck.domain.model.SearchResult
 import kotlinx.coroutines.CancellationException
@@ -15,10 +12,10 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 
-class RemoteFreesoundRepositoryTest {
+class FreesoundRemoteDataSourceTest {
 
     private val api = FakeFreesoundApi()
-    private val repository = RemoteFreesoundRepository(api)
+    private val dataSource = FreesoundRemoteDataSource(api)
 
     private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody()))
 
@@ -29,7 +26,7 @@ class RemoteFreesoundRepositoryTest {
             freesoundSoundDto(id = 2, previewUrl = null),
         )
 
-        val result = repository.search("klaxon")
+        val result = dataSource.search("klaxon")
 
         assertTrue(result is SearchResult.Success)
         assertEquals(listOf(1L), (result as SearchResult.Success).sounds.map { it.freesoundId })
@@ -37,14 +34,14 @@ class RemoteFreesoundRepositoryTest {
 
     @Test
     fun `search sends the trimmed query to the api`() = runTest {
-        repository.search("  car horn ")
+        dataSource.search("  car horn ")
 
         assertEquals(listOf("car horn"), api.queries)
     }
 
     @Test
     fun `a blank query returns no result without calling the api`() = runTest {
-        val result = repository.search("   ")
+        val result = dataSource.search("   ")
 
         assertEquals(SearchResult.Success(emptyList()), result)
         assertTrue(api.queries.isEmpty())
@@ -54,37 +51,37 @@ class RemoteFreesoundRepositoryTest {
     fun `no network gives a no connection failure`() = runTest {
         api.error = IOException("Unable to resolve host")
 
-        assertEquals(SearchResult.Failure(SearchError.NO_CONNECTION), repository.search("klaxon"))
+        assertEquals(SearchResult.Failure(SearchError.NO_CONNECTION), dataSource.search("klaxon"))
     }
 
     @Test
     fun `a rejected api key gives an invalid key failure`() = runTest {
         api.error = httpError(401)
-        assertEquals(SearchResult.Failure(SearchError.INVALID_API_KEY), repository.search("klaxon"))
+        assertEquals(SearchResult.Failure(SearchError.INVALID_API_KEY), dataSource.search("klaxon"))
 
         api.error = httpError(403)
-        assertEquals(SearchResult.Failure(SearchError.INVALID_API_KEY), repository.search("klaxon"))
+        assertEquals(SearchResult.Failure(SearchError.INVALID_API_KEY), dataSource.search("klaxon"))
     }
 
     @Test
     fun `another http error gives a server failure`() = runTest {
         api.error = httpError(500)
 
-        assertEquals(SearchResult.Failure(SearchError.SERVER), repository.search("klaxon"))
+        assertEquals(SearchResult.Failure(SearchError.SERVER), dataSource.search("klaxon"))
     }
 
     @Test
     fun `an unexpected error gives an unknown failure`() = runTest {
         api.error = IllegalStateException("Malformed JSON")
 
-        assertEquals(SearchResult.Failure(SearchError.UNKNOWN), repository.search("klaxon"))
+        assertEquals(SearchResult.Failure(SearchError.UNKNOWN), dataSource.search("klaxon"))
     }
 
     @Test
     fun `cancellation is not turned into a failure`() = runTest {
         api.error = CancellationException("Search replaced by a newer one")
 
-        val thrown = runCatching { repository.search("klaxon") }.exceptionOrNull()
+        val thrown = runCatching { dataSource.search("klaxon") }.exceptionOrNull()
 
         assertTrue(thrown is CancellationException)
     }

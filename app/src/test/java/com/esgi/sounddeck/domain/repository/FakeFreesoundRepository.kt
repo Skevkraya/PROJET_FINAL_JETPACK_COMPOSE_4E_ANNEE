@@ -2,6 +2,8 @@ package com.esgi.sounddeck.domain.repository
 
 import com.esgi.sounddeck.domain.model.SearchResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Answers [defaultResult], or the result set for a given query, after [responseDelayMs]
@@ -13,6 +15,7 @@ class FakeFreesoundRepository(
 ) : FreesoundRepository {
 
     val queries = mutableListOf<String>()
+    val recentSearches = MutableStateFlow<List<String>>(emptyList())
     private val resultsByQuery = mutableMapOf<String, SearchResult>()
 
     fun setResult(query: String, result: SearchResult) {
@@ -24,4 +27,6 @@ class FakeFreesoundRepository(
         if (responseDelayMs > 0) delay(responseDelayMs)
         return resultsByQuery[query] ?: defaultResult
     }
+
+    override fun observeRecentSearches(): Flow<List<String>> = recentSearches
 }
