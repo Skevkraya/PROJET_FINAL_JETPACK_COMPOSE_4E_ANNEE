@@ -57,8 +57,17 @@ class SearchViewModel(
             }
 
     val uiState: StateFlow<SearchUiState> =
-        combine(content, query, audioPlayer.state) { content, query, playback ->
-            SearchUiState(query = query.trim(), content = content.withPlayback(playback))
+        combine(
+            content,
+            query,
+            audioPlayer.state,
+            freesoundRepository.observeRecentSearches(),
+        ) { content, query, playback, recentSearches ->
+            SearchUiState(
+                query = query.trim(),
+                content = content.withPlayback(playback),
+                recentSearches = recentSearches,
+            )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -93,7 +102,11 @@ class SearchViewModel(
 
     private fun SearchResult.toContent(): SearchContent = when (this) {
         is SearchResult.Success ->
-            if (sounds.isEmpty()) SearchContent.NoResult else SearchContent.Results(sounds.map { it.toResultUi() })
+            if (sounds.isEmpty()) {
+                SearchContent.NoResult
+            } else {
+                SearchContent.Results(sounds.map { it.toResultUi() }, isOffline = isFromCache)
+            }
         is SearchResult.Failure -> SearchContent.Error(error)
     }
 

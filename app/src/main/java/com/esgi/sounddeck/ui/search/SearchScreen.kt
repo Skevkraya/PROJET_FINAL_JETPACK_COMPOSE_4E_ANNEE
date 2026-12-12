@@ -1,19 +1,25 @@
 package com.esgi.sounddeck.ui.search
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -76,23 +82,34 @@ fun SearchScreen(
 
         Box(Modifier.fillMaxSize()) {
             when (val content = uiState.content) {
-                SearchContent.Idle -> Message(
-                    title = "Cherche un son dans le catalogue Freesound",
-                    body = "Tape un mot-clé en anglais, par exemple « applause » ou « horn ».",
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                SearchContent.Idle -> WithRecentSearches(
+                    title = "Recherches récentes",
+                    recentSearches = uiState.recentSearches,
+                    onRecentSearchClick = updateQuery,
+                ) {
+                    Message(
+                        title = "Cherche un son dans le catalogue Freesound",
+                        body = "Tape un mot-clé en anglais, par exemple « applause » ou « horn ».",
+                    )
+                }
                 SearchContent.Loading -> LoadingResults()
-                is SearchContent.Results -> Results(items = content.items, onTogglePreview = onTogglePreview)
+                is SearchContent.Results -> Results(
+                    items = content.items,
+                    isOffline = content.isOffline,
+                    onTogglePreview = onTogglePreview,
+                )
                 SearchContent.NoResult -> Message(
                     title = "Aucun son trouvé pour « ${uiState.query} »",
                     body = "Essaie un autre mot-clé, en anglais de préférence.",
                     modifier = Modifier.align(Alignment.Center),
                 )
-                is SearchContent.Error -> ErrorMessage(
-                    error = content.error,
-                    onRetry = onRetry,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                is SearchContent.Error -> WithRecentSearches(
+                    title = "Recherches disponibles hors ligne",
+                    recentSearches = if (content.error == SearchError.NO_CONNECTION) uiState.recentSearches else emptyList(),
+                    onRecentSearchClick = updateQuery,
+                ) {
+                    ErrorMessage(error = content.error, onRetry = onRetry)
+                }
             }
         }
     }
@@ -125,13 +142,73 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun Results(items: List<SearchResultUi>, onTogglePreview: (SearchResultUi) -> Unit) {
+private fun Results(items: List<SearchResultUi>, isOffline: Boolean, onTogglePreview: (SearchResultUi) -> Unit) {
     Column {
-        SectionTitle("Résultats Freesound · extraits en streaming")
+        if (isOffline) {
+            OfflineBanner()
+            SectionTitle("Résultats enregistrés")
+        } else {
+            SectionTitle("Résultats Freesound · extraits en streaming")
+        }
         LazyColumn {
             items(items, key = { it.playbackId }) { item ->
-                SearchResultItem(item = item, onTogglePreview = { onTogglePreview(item) })
+                SearchResultItem(
+                    item = item,
+                    onTogglePreview = { onTogglePreview(item) },
+                    isPreviewEnabled = !isOffline,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun OfflineBanner() {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = "Hors ligne · voici les résultats enregistrés de cette recherche. " +
+                "L'écoute des extraits est indisponible.",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+}
+
+/** Shows [content] centered, below the recent searches when there are some. */
+@Composable
+private fun WithRecentSearches(
+    title: String,
+    recentSearches: List<String>,
+    onRecentSearchClick: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        if (recentSearches.isNotEmpty()) {
+            SectionTitle(title)
+            Row(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                recentSearches.forEach { search ->
+                    SuggestionChip(onClick = { onRecentSearchClick(search) }, label = { Text(search) })
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
         }
     }
 }
@@ -236,6 +313,36 @@ private fun SearchScreenErrorPreview() {
     SoundDeckTheme {
         SearchScreen(
             uiState = SearchUiState(query = "applause", content = SearchContent.Error(SearchError.NO_CONNECTION)),
+            onQueryChange = {},
+            onRetry = {},
+            onTogglePreview = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SearchScreenOfflinePreview() {
+    val items = listOf(
+        SearchResultUi(1, "Applause small room", "0:03 · alice", "freesound-1", ""),
+        SearchResultUi(2, "Crowd applause cheer", "0:05 · bob", "freesound-2", ""),
+    )
+    SoundDeckTheme {
+        SearchScreen(
+            uiState = SearchUiState(query = "applause", content = SearchContent.Results(items, isOffline = true)),
+            onQueryChange = {},
+            onRetry = {},
+            onTogglePreview = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SearchScreenIdlePreview() {
+    SoundDeckTheme {
+        SearchScreen(
+            uiState = SearchUiState(recentSearches = listOf("applause", "horn", "drum roll")),
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},

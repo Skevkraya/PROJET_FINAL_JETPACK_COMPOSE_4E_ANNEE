@@ -8,7 +8,8 @@ sealed interface SearchContent {
 
     data object Loading : SearchContent
 
-    data class Results(val items: List<SearchResultUi>) : SearchContent
+    /** @property isOffline results kept from an earlier search, shown because the network is unreachable. */
+    data class Results(val items: List<SearchResultUi>, val isOffline: Boolean = false) : SearchContent
 
     data object NoResult : SearchContent
 
@@ -18,6 +19,7 @@ sealed interface SearchContent {
 data class SearchUiState(
     val query: String = "",
     val content: SearchContent = SearchContent.Idle,
+    val recentSearches: List<String> = emptyList(),
 )
 
 /**
