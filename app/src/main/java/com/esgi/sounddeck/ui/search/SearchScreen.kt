@@ -18,12 +18,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +63,8 @@ fun SearchRoute(
         onQueryChange = viewModel::onQueryChange,
         onRetry = viewModel::onRetry,
         onTogglePreview = viewModel::onTogglePreview,
+        onImport = viewModel::onImport,
+        onMessageShown = viewModel::onMessageShown,
     )
 }
 
@@ -68,8 +74,17 @@ fun SearchScreen(
     onQueryChange: (String) -> Unit,
     onRetry: () -> Unit,
     onTogglePreview: (SearchResultUi) -> Unit,
+    onImport: (SearchResultUi) -> Unit,
+    onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.message) {
+        val message = uiState.message ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message.text)
+        onMessageShown()
+    }
+
     // Held here so that the text field is updated synchronously (see LibraryScreen).
     var query by rememberSaveable { mutableStateOf("") }
     val updateQuery: (String) -> Unit = {
@@ -77,41 +92,45 @@ fun SearchScreen(
         onQueryChange(it)
     }
 
-    Column(modifier.fillMaxSize()) {
-        SearchField(query = query, onQueryChange = updateQuery)
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            SearchField(query = query, onQueryChange = updateQuery)
 
-        Box(Modifier.fillMaxSize()) {
-            when (val content = uiState.content) {
-                SearchContent.Idle -> WithRecentSearches(
-                    title = "Recherches récentes",
-                    recentSearches = uiState.recentSearches,
-                    onRecentSearchClick = updateQuery,
-                ) {
-                    Message(
-                        title = "Cherche un son dans le catalogue Freesound",
-                        body = "Tape un mot-clé en anglais, par exemple « applause » ou « horn ».",
+            Box(Modifier.fillMaxSize()) {
+                when (val content = uiState.content) {
+                    SearchContent.Idle -> WithRecentSearches(
+                        title = "Recherches récentes",
+                        recentSearches = uiState.recentSearches,
+                        onRecentSearchClick = updateQuery,
+                    ) {
+                        Message(
+                            title = "Cherche un son dans le catalogue Freesound",
+                            body = "Tape un mot-clé en anglais, par exemple « applause » ou « horn ».",
+                        )
+                    }
+                    SearchContent.Loading -> LoadingResults()
+                    is SearchContent.Results -> Results(
+                        items = content.items,
+                        isOffline = content.isOffline,
+                        onTogglePreview = onTogglePreview,
+                        onImport = onImport,
                     )
-                }
-                SearchContent.Loading -> LoadingResults()
-                is SearchContent.Results -> Results(
-                    items = content.items,
-                    isOffline = content.isOffline,
-                    onTogglePreview = onTogglePreview,
-                )
-                SearchContent.NoResult -> Message(
-                    title = "Aucun son trouvé pour « ${uiState.query} »",
-                    body = "Essaie un autre mot-clé, en anglais de préférence.",
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                is SearchContent.Error -> WithRecentSearches(
-                    title = "Recherches disponibles hors ligne",
-                    recentSearches = if (content.error == SearchError.NO_CONNECTION) uiState.recentSearches else emptyList(),
-                    onRecentSearchClick = updateQuery,
-                ) {
-                    ErrorMessage(error = content.error, onRetry = onRetry)
+                    SearchContent.NoResult -> Message(
+                        title = "Aucun son trouvé pour « ${uiState.query} »",
+                        body = "Essaie un autre mot-clé, en anglais de préférence.",
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                    is SearchContent.Error -> WithRecentSearches(
+                        title = "Recherches disponibles hors ligne",
+                        recentSearches = if (content.error == SearchError.NO_CONNECTION) uiState.recentSearches else emptyList(),
+                        onRecentSearchClick = updateQuery,
+                    ) {
+                        ErrorMessage(error = content.error, onRetry = onRetry)
+                    }
                 }
             }
         }
+        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -142,7 +161,12 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun Results(items: List<SearchResultUi>, isOffline: Boolean, onTogglePreview: (SearchResultUi) -> Unit) {
+private fun Results(
+    items: List<SearchResultUi>,
+    isOffline: Boolean,
+    onTogglePreview: (SearchResultUi) -> Unit,
+    onImport: (SearchResultUi) -> Unit,
+) {
     Column {
         if (isOffline) {
             OfflineBanner()
@@ -155,7 +179,8 @@ private fun Results(items: List<SearchResultUi>, isOffline: Boolean, onTogglePre
                 SearchResultItem(
                     item = item,
                     onTogglePreview = { onTogglePreview(item) },
-                    isPreviewEnabled = !isOffline,
+                    onImport = { onImport(item) },
+                    isOffline = isOffline,
                 )
             }
         }
@@ -269,6 +294,14 @@ private fun ErrorMessage(error: SearchError, onRetry: () -> Unit, modifier: Modi
     }
 }
 
+private val SearchMessage.text: String
+    get() = when (this) {
+        is SearchMessage.Imported -> "« $name » ajouté à la bibliothèque."
+        is SearchMessage.AlreadyImported -> "« $name » est déjà dans ta bibliothèque."
+        is SearchMessage.ImportFailed ->
+            if (isOffline) "Import impossible : pas de connexion Internet." else "Import impossible. Réessaie dans un instant."
+    }
+
 private val SearchError.message: String
     get() = when (this) {
         SearchError.NO_CONNECTION -> "Pas de connexion Internet."
@@ -282,7 +315,7 @@ private fun SearchScreenResultsPreview() {
     val items = listOf(
         SearchResultUi(1, "Applause small room", "0:03 · alice", "freesound-1", "", isPlaying = true),
         SearchResultUi(2, "Crowd applause cheer", "0:05 · bob", "freesound-2", "", isBuffering = false),
-        SearchResultUi(3, "Single clap", "0:01 · carol", "freesound-3", "", hasFailed = true),
+        SearchResultUi(3, "Single clap", "0:01 · carol", "freesound-3", "", hasFailed = true, importState = ImportState.IMPORTED),
     )
     SoundDeckTheme {
         SearchScreen(
@@ -290,6 +323,8 @@ private fun SearchScreenResultsPreview() {
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},
+            onImport = {},
+            onMessageShown = {},
         )
     }
 }
@@ -303,6 +338,8 @@ private fun SearchScreenLoadingPreview() {
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},
+            onImport = {},
+            onMessageShown = {},
         )
     }
 }
@@ -316,6 +353,8 @@ private fun SearchScreenErrorPreview() {
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},
+            onImport = {},
+            onMessageShown = {},
         )
     }
 }
@@ -333,6 +372,8 @@ private fun SearchScreenOfflinePreview() {
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},
+            onImport = {},
+            onMessageShown = {},
         )
     }
 }
@@ -346,6 +387,8 @@ private fun SearchScreenIdlePreview() {
             onQueryChange = {},
             onRetry = {},
             onTogglePreview = {},
+            onImport = {},
+            onMessageShown = {},
         )
     }
 }

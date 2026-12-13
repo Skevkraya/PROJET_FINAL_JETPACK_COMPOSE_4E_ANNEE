@@ -7,7 +7,7 @@ class FakeSoundFileStorage : SoundFileStorage {
     val deletedUris = mutableListOf<String>()
     private var createdFiles = 0
 
-    override fun newSoundFile(): File = File("sounds/${++createdFiles}.m4a")
+    override fun newSoundFile(extension: String): File = File("sounds/${++createdFiles}.$extension")
 
     override fun uriOf(file: File): String = "file://${file.path}"
 

@@ -20,7 +20,23 @@ data class SearchUiState(
     val query: String = "",
     val content: SearchContent = SearchContent.Idle,
     val recentSearches: List<String> = emptyList(),
+    /** One-time message, cleared with `onMessageShown` once displayed. */
+    val message: SearchMessage? = null,
 )
+
+sealed interface SearchMessage {
+    data class Imported(val name: String) : SearchMessage
+
+    data class AlreadyImported(val name: String) : SearchMessage
+
+    data class ImportFailed(val isOffline: Boolean) : SearchMessage
+}
+
+enum class ImportState {
+    NOT_IMPORTED,
+    IMPORTING,
+    IMPORTED,
+}
 
 /**
  * @property details duration and author, ready to display: `0:03 · alice`.
@@ -36,4 +52,5 @@ data class SearchResultUi(
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val hasFailed: Boolean = false,
+    val importState: ImportState = ImportState.NOT_IMPORTED,
 )

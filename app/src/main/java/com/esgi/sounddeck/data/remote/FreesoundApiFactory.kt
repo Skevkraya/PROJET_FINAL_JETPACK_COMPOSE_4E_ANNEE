@@ -9,6 +9,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 object FreesoundApiFactory {
 
     private const val AUTHORIZATION_HEADER = "Authorization"
+    private const val API_HOST = "freesound.org"
 
     /**
      * @param apiKey sent in the `Authorization` header rather than in the URL,
@@ -16,11 +17,11 @@ object FreesoundApiFactory {
      * @param enableLogging logs requests and responses in Logcat; the key is redacted.
      */
     fun create(apiKey: String, enableLogging: Boolean): FreesoundApi {
+        // The key is only sent to the API, not to the server that hosts the previews.
         val authInterceptor = Interceptor { chain ->
-            val request = chain.request().newBuilder()
-                .header(AUTHORIZATION_HEADER, "Token $apiKey")
-                .build()
-            chain.proceed(request)
+            val request = chain.request()
+            if (request.url.host != API_HOST) return@Interceptor chain.proceed(request)
+            chain.proceed(request.newBuilder().header(AUTHORIZATION_HEADER, "Token $apiKey").build())
         }
 
         val client = OkHttpClient.Builder()
