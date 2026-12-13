@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +30,9 @@ import com.esgi.sounddeck.R
 fun SearchResultItem(
     item: SearchResultUi,
     onTogglePreview: () -> Unit,
+    onImport: () -> Unit,
     modifier: Modifier = Modifier,
-    isPreviewEnabled: Boolean = true,
+    isOffline: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -39,7 +41,7 @@ fun SearchResultItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        PreviewButton(item, onTogglePreview, isPreviewEnabled)
+        PreviewButton(item, onTogglePreview, enabled = !isOffline)
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.name,
@@ -54,6 +56,32 @@ fun SearchResultItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        ImportButton(state = item.importState, enabled = !isOffline, onImport = onImport)
+    }
+}
+
+/** Download icon, then a spinner while importing, then « Importé » as in the mockup. */
+@Composable
+private fun ImportButton(state: ImportState, enabled: Boolean, onImport: () -> Unit) {
+    when (state) {
+        ImportState.NOT_IMPORTED -> IconButton(onClick = onImport, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = "Importer")
+        }
+        ImportState.IMPORTING -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        }
+        ImportState.IMPORTED -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Text("Importé", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
