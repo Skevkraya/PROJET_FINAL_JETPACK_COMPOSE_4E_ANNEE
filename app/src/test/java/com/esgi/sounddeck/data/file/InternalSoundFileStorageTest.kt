@@ -53,4 +53,9 @@ class InternalSoundFileStorageTest {
 
         assertTrue(outside.exists())
     }
+
+    @Test
+    fun `newSoundFile can use another extension`() {
+        assertTrue(storage.newSoundFile(extension = "mp3").name.endsWith(".mp3"))
+    }
 }

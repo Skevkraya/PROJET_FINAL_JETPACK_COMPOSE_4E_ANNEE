@@ -2,20 +2,30 @@ package com.esgi.sounddeck.ui.search
 
 import com.esgi.sounddeck.audio.FakeAudioPlayer
 import com.esgi.sounddeck.domain.model.FreesoundSound
+import com.esgi.sounddeck.domain.model.ImportError
+import com.esgi.sounddeck.domain.model.ImportResult
 import com.esgi.sounddeck.domain.model.SearchError
 import com.esgi.sounddeck.domain.model.SearchResult
+import com.esgi.sounddeck.domain.model.Sound
+import com.esgi.sounddeck.domain.model.SoundOrigin
 import com.esgi.sounddeck.domain.repository.FakeFreesoundRepository
+import com.esgi.sounddeck.domain.repository.FakeSoundImporter
+import com.esgi.sounddeck.domain.repository.FakeSoundRepository
 import com.esgi.sounddeck.testing.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {
 
     @get:Rule
@@ -25,6 +35,8 @@ class SearchViewModelTest {
     private val cheer = freesoundSound(2, "Crowd applause cheer", durationMs = 5_000, author = "bob")
 
     private val freesoundRepository = FakeFreesoundRepository(SearchResult.Success(listOf(applause, cheer)))
+    private val soundRepository = FakeSoundRepository()
+    private val soundImporter = FakeSoundImporter(soundRepository)
     private val audioPlayer = FakeAudioPlayer()
 
     private fun freesoundSound(id: Long, name: String, durationMs: Long, author: String) = FreesoundSound(
@@ -36,7 +48,7 @@ class SearchViewModelTest {
     )
 
     private fun TestScope.createViewModel(): SearchViewModel {
-        val viewModel = SearchViewModel(freesoundRepository, audioPlayer)
+        val viewModel = SearchViewModel(freesoundRepository, soundRepository, soundImporter, audioPlayer)
         backgroundScope.launch(mainDispatcherRule.dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -203,5 +215,64 @@ class SearchViewModelTest {
         freesoundRepository.recentSearches.value = listOf("horn", "applause")
 
         assertEquals(listOf("horn", "applause"), viewModel.uiState.value.recentSearches)
+    }
+
+    @Test
+    fun `importing shows progress, then the row is marked as imported`() = runTest {
+        soundImporter.pendingImport = CompletableDeferred()
+        val viewModel = createViewModel()
+        search(viewModel, "applause")
+
+        viewModel.onImport(viewModel.results()[0])
+        assertEquals(ImportState.IMPORTING, viewModel.results()[0].importState)
+
+        soundImporter.pendingImport?.complete(Unit)
+        assertEquals(ImportState.IMPORTED, viewModel.results()[0].importState)
+        assertEquals(ImportState.NOT_IMPORTED, viewModel.results()[1].importState)
+        assertEquals(listOf(applause), soundImporter.importedSounds)
+    }
+
+    @Test
+    fun `an import shows a message once`() = runTest {
+        val viewModel = createViewModel()
+        search(viewModel, "applause")
+
+        viewModel.onImport(viewModel.results()[0])
+        assertEquals(SearchMessage.Imported("Applause small room"), viewModel.uiState.value.message)
+
+        viewModel.onMessageShown()
+        assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a sound already in the library shows as imported`() = runTest {
+        soundRepository.addSound(
+            Sound(
+                name = "Crowd applause cheer",
+                uri = "file:///sounds/2.mp3",
+                durationMs = 5_000,
+                origin = SoundOrigin.IMPORTED,
+                createdAt = 0,
+                freesoundId = cheer.freesoundId,
+            ),
+        )
+        val viewModel = createViewModel()
+
+        search(viewModel, "applause")
+
+        assertEquals(ImportState.NOT_IMPORTED, viewModel.results()[0].importState)
+        assertEquals(ImportState.IMPORTED, viewModel.results()[1].importState)
+    }
+
+    @Test
+    fun `a failed import offline is reported and the row can be imported again`() = runTest {
+        soundImporter.failure = ImportResult.Failure(ImportError.NO_CONNECTION)
+        val viewModel = createViewModel()
+        search(viewModel, "applause")
+
+        viewModel.onImport(viewModel.results()[0])
+
+        assertEquals(SearchMessage.ImportFailed(isOffline = true), viewModel.uiState.value.message)
+        assertEquals(ImportState.NOT_IMPORTED, viewModel.results()[0].importState)
     }
 }
