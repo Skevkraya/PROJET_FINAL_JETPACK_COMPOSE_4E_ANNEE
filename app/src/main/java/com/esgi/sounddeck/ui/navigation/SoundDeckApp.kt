@@ -22,11 +22,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.esgi.sounddeck.R
-import com.esgi.sounddeck.ui.detail.SoundDetailScreen
+import com.esgi.sounddeck.ui.detail.SoundDetailRoute
 import com.esgi.sounddeck.ui.edit.EditSoundScreen
-import com.esgi.sounddeck.ui.library.LibraryScreen
+import com.esgi.sounddeck.ui.library.LibraryRoute
 import com.esgi.sounddeck.ui.record.RecordRoute
-import com.esgi.sounddeck.ui.search.SearchScreen
+import com.esgi.sounddeck.ui.search.SearchRoute
 import com.esgi.sounddeck.ui.settings.SettingsScreen
 import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
 
@@ -90,9 +90,13 @@ fun SoundDeckApp() {
         ) {
             composable(Routes.SOUNDBOARD) { SoundboardRoute() }
             composable(Routes.LIBRARY) {
-                LibraryScreen(onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) })
+                LibraryRoute(
+                    onOpenSound = { soundId -> navController.navigate(Routes.detail(soundId)) },
+                    onRecord = { navController.navigateToTab(TopLevelDestination.RECORD) },
+                    onSearch = { navController.navigateToTab(TopLevelDestination.SEARCH) },
+                )
             }
-            composable(Routes.SEARCH) { SearchScreen() }
+            composable(Routes.SEARCH) { SearchRoute() }
             composable(Routes.RECORD) { RecordRoute() }
             composable(Routes.SETTINGS) { SettingsScreen() }
 
@@ -100,12 +104,8 @@ fun SoundDeckApp() {
             composable(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument(Routes.SOUND_ID_ARG) { type = NavType.LongType }),
-            ) { entry ->
-                val soundId = entry.arguments?.getLong(Routes.SOUND_ID_ARG) ?: 0L
-                SoundDetailScreen(
-                    soundId = soundId,
-                    onEdit = { id -> navController.navigate(Routes.edit(id)) },
-                )
+            ) {
+                SoundDetailRoute(onBack = { navController.navigateUp() })
             }
             composable(
                 route = Routes.EDIT,

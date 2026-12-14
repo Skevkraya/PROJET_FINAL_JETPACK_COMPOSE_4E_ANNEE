@@ -6,9 +6,9 @@ import java.util.UUID
 /** Stores sounds in a private directory of the app's internal storage. */
 class InternalSoundFileStorage(private val directory: File) : SoundFileStorage {
 
-    override fun newSoundFile(): File {
+    override fun newSoundFile(extension: String): File {
         directory.mkdirs()
-        return File(directory, "${UUID.randomUUID()}.$EXTENSION")
+        return File(directory, "${UUID.randomUUID()}.$extension")
     }
 
     override fun uriOf(file: File): String = FILE_SCHEME + file.absolutePath
@@ -24,7 +24,6 @@ class InternalSoundFileStorage(private val directory: File) : SoundFileStorage {
     }
 
     private companion object {
-        const val EXTENSION = "m4a"
         const val FILE_SCHEME = "file://"
     }
 }

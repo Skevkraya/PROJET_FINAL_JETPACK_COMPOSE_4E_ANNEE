@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.esgi.sounddeck.data.local.entity.CachedSearchResultEntity
 import com.esgi.sounddeck.data.local.entity.SoundboardButtonEntity
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import kotlinx.coroutines.flow.first
@@ -87,5 +88,43 @@ class SoundDeckDatabaseTest {
 
         assertEquals(true, database.soundDao().getById(1)?.isFavorite)
         assertNull(database.soundDao().findByFreesoundId(123))
+    }
+
+    private fun cachedResult(searchText: String, position: Int, name: String, cachedAt: Long) =
+        CachedSearchResultEntity(
+            searchText = searchText,
+            position = position,
+            freesoundId = position.toLong(),
+            name = name,
+            durationMs = 1_000,
+            author = "alice",
+            previewUrl = "https://cdn.freesound.org/previews/$position-hq.mp3",
+            license = null,
+            cachedAt = cachedAt,
+        )
+
+    @Test
+    fun replacingSearchResultsKeepsOnlyTheNewOnes() = runTest {
+        val dao = database.searchCacheDao()
+        dao.replaceResults(
+            "applause",
+            listOf(cachedResult("applause", 0, "Old 1", 1), cachedResult("applause", 1, "Old 2", 1)),
+            keep = 10,
+        )
+
+        dao.replaceResults("applause", listOf(cachedResult("applause", 0, "New", 2)), keep = 10)
+
+        assertEquals(listOf("New"), dao.getResults("applause").map { it.name })
+    }
+
+    @Test
+    fun onlyTheMostRecentSearchesAreKept() = runTest {
+        val dao = database.searchCacheDao()
+        listOf("applause", "horn", "drum").forEachIndexed { index, search ->
+            dao.replaceResults(search, listOf(cachedResult(search, 0, search, cachedAt = index.toLong())), keep = 2)
+        }
+
+        assertEquals(listOf("drum", "horn"), dao.observeRecentSearches(limit = 10).first())
+        assertEquals(emptyList<CachedSearchResultEntity>(), dao.getResults("applause"))
     }
 }
