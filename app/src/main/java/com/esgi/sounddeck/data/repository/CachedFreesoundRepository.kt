@@ -44,6 +44,10 @@ class CachedFreesoundRepository(
 
     override fun observeRecentSearches(): Flow<List<String>> = cacheDao.observeRecentSearches(MAX_CACHED_SEARCHES)
 
+    override suspend fun clearCache() {
+        cacheDao.clearAll()
+    }
+
     companion object {
         const val MAX_CACHED_SEARCHES = 10
     }

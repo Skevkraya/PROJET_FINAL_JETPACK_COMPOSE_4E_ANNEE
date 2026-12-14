@@ -24,6 +24,9 @@ abstract class SearchCacheDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertAll(results: List<CachedSearchResultEntity>)
 
+    @Query("DELETE FROM cached_search_results")
+    abstract suspend fun clearAll()
+
     @Query("DELETE FROM cached_search_results WHERE searchText = :searchText")
     abstract suspend fun deleteSearch(searchText: String)
 
