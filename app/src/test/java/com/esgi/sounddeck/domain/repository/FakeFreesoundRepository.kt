@@ -1,6 +1,7 @@
 package com.esgi.sounddeck.domain.repository
 
 import com.esgi.sounddeck.domain.model.SearchResult
+import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,4 +30,11 @@ class FakeFreesoundRepository(
     }
 
     override fun observeRecentSearches(): Flow<List<String>> = recentSearches
+
+    var failOnClear = false
+
+    override suspend fun clearCache() {
+        if (failOnClear) throw IOException("Database unavailable")
+        recentSearches.value = emptyList()
+    }
 }
