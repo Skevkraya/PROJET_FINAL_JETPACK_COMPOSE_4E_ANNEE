@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
  * so that a live waveform grows from the right and scrolls to the left.
  * @param highlight when set, only the bars in this fraction of the waveform (0 to 1) use [color];
  * the others use [dimmedColor].
+ * @param progress fraction already played (0 to 1), or null when the sound does not play: the bars after it
+ * are lighter. It is a lambda read while drawing, so that a moving progress only redraws the waveform
+ * instead of recomposing the whole screen.
  */
 @Composable
 fun WaveformBars(
@@ -26,6 +29,7 @@ fun WaveformBars(
     color: Color = MaterialTheme.colorScheme.primary,
     highlight: ClosedFloatingPointRange<Float>? = null,
     dimmedColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    progress: () -> Float? = { null },
 ) {
     Canvas(modifier) {
         if (slots <= 0) return@Canvas
@@ -33,13 +37,19 @@ fun WaveformBars(
         val barWidth = slotWidth * BAR_FILL
         val minHeight = 2.dp.toPx()
         val firstSlot = slots - levels.size
+        val played = progress()
         levels.takeLast(slots).forEachIndexed { index, level ->
             val height = maxOf(minHeight, level.coerceIn(0f, 1f) * size.height)
             val left = (firstSlot.coerceAtLeast(0) + index) * slotWidth + (slotWidth - barWidth) / 2
             val position = (index + 0.5f) / levels.size
             val isHighlighted = highlight == null || position in highlight
+            val barColor = when {
+                !isHighlighted -> dimmedColor
+                played == null || position <= played -> color
+                else -> color.copy(alpha = UNPLAYED_ALPHA)
+            }
             drawRoundRect(
-                color = if (isHighlighted) color else dimmedColor,
+                color = barColor,
                 topLeft = Offset(left, (size.height - height) / 2),
                 size = Size(barWidth, height),
                 cornerRadius = CornerRadius(barWidth / 2),
@@ -49,3 +59,4 @@ fun WaveformBars(
 }
 
 private const val BAR_FILL = 0.6f
+private const val UNPLAYED_ALPHA = 0.35f

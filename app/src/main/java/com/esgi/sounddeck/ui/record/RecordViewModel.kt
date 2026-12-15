@@ -12,6 +12,7 @@ import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.AudioRecorder
 import com.esgi.sounddeck.audio.WaveformReader
 import com.esgi.sounddeck.audio.normalizeAmplitude
+import com.esgi.sounddeck.audio.observePosition
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
@@ -58,6 +59,10 @@ class RecordViewModel(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = RecordUiState(),
         )
+
+    /** Position of the preview while it plays, null otherwise; kept apart from [uiState], as it changes many times a second. */
+    val playbackPositionMs: StateFlow<Long?> = audioPlayer.observePosition(PREVIEW_ID)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     /** File of the current recording, deleted unless the sound is saved. */
     private var recordingFile: File? = null

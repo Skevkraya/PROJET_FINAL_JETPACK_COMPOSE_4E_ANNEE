@@ -63,6 +63,7 @@ private fun RecorderRoute(
     viewModel: RecordViewModel = viewModel(factory = RecordViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val playbackPosition = viewModel.playbackPositionMs.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.message) {
@@ -83,6 +84,7 @@ private fun RecorderRoute(
             onNameChange = viewModel::onNameChange,
             onRestart = viewModel::onRestart,
             onSave = viewModel::onSave,
+            playbackPositionMs = { playbackPosition.value },
         )
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
@@ -98,6 +100,7 @@ fun RecordScreen(
     onRestart: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    playbackPositionMs: () -> Long? = { null },
 ) {
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -133,7 +136,14 @@ fun RecordScreen(
                 isRecording = uiState.phase == RecordPhase.RECORDING,
                 onClick = if (uiState.phase == RecordPhase.RECORDING) onStopRecording else onStartRecording,
             )
-            RecordPhase.RECORDED -> RecordedActions(uiState, onTogglePreview, onNameChange, onRestart, onSave)
+            RecordPhase.RECORDED -> RecordedActions(
+                uiState,
+                playbackPositionMs,
+                onTogglePreview,
+                onNameChange,
+                onRestart,
+                onSave,
+            )
         }
     }
 }
@@ -163,6 +173,7 @@ private fun RecordButton(isRecording: Boolean, onClick: () -> Unit) {
 @Composable
 private fun RecordedActions(
     uiState: RecordUiState,
+    playbackPositionMs: () -> Long?,
     onTogglePreview: () -> Unit,
     onNameChange: (String) -> Unit,
     onRestart: () -> Unit,
@@ -176,6 +187,7 @@ private fun RecordedActions(
         if (uiState.waveform.isNotEmpty()) {
             WaveformBars(
                 levels = uiState.waveform,
+                progress = { playbackPositionMs()?.let { it.toFloat() / uiState.elapsedMs.coerceAtLeast(1) } },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(WaveformHeight),

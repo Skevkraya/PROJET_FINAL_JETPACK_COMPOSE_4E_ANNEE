@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.esgi.sounddeck.SoundDeckApplication
 import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.WaveformReader
+import com.esgi.sounddeck.audio.observePosition
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
@@ -86,6 +87,10 @@ class SoundDetailViewModel(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = SoundDetailUiState.Loading,
         )
+
+    /** Position of the sound while it plays, null otherwise; kept apart from [uiState], as it changes many times a second. */
+    val playbackPositionMs: StateFlow<Long?> = audioPlayer.observePosition(playbackId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     fun onTogglePlay() {
         val state = uiState.value as? SoundDetailUiState.Loaded ?: return
@@ -166,6 +171,7 @@ class SoundDetailViewModel(
             SoundOrigin.IMPORTED -> "Importé du catalogue Freesound"
         },
         duration = formatDuration(durationMs / 1000.0),
+        durationMs = durationMs,
         addedOn = formatLongDate(createdAt, zoneId),
         author = author,
         license = license?.let { formatLicense(it) },

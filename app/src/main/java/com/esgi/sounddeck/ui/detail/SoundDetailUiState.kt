@@ -33,6 +33,7 @@ data class SoundDetailUi(
     val uri: String,
     val origin: String,
     val duration: String,
+    val durationMs: Long,
     val addedOn: String,
     val author: String?,
     val license: String?,

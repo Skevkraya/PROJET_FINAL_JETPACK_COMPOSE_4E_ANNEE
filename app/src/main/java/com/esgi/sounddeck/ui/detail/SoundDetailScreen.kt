@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.sounddeck.R
+import com.esgi.sounddeck.ui.common.PlaybackTime
 import com.esgi.sounddeck.ui.common.WaveformBars
 import com.esgi.sounddeck.ui.theme.SoundDeckTheme
 
@@ -57,6 +58,7 @@ fun SoundDetailRoute(
     viewModel: SoundDetailViewModel = viewModel(factory = SoundDetailViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val playbackPosition = viewModel.playbackPositionMs.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     // The system file picker creates the document; the app then only writes into it.
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE)) { uri ->
@@ -85,6 +87,7 @@ fun SoundDetailRoute(
             onDelete = viewModel::onDelete,
             onEdit = onEdit,
             onExport = { fileName -> exportLauncher.launch(fileName) },
+            playbackPositionMs = { playbackPosition.value },
         )
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
@@ -102,6 +105,7 @@ fun SoundDetailScreen(
     onEdit: () -> Unit,
     onExport: (fileName: String) -> Unit,
     modifier: Modifier = Modifier,
+    playbackPositionMs: () -> Long? = { null },
 ) {
     Box(modifier.fillMaxSize()) {
         when (uiState) {
@@ -123,6 +127,7 @@ fun SoundDetailScreen(
                 onDelete = onDelete,
                 onEdit = onEdit,
                 onExport = onExport,
+                playbackPositionMs = playbackPositionMs,
             )
         }
     }
@@ -137,6 +142,7 @@ private fun SoundDetail(
     onDelete: () -> Unit,
     onEdit: () -> Unit,
     onExport: (fileName: String) -> Unit,
+    playbackPositionMs: () -> Long?,
 ) {
     val sound = state.sound
     var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -149,9 +155,10 @@ private fun SoundDetail(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         PlayerCard(
-            duration = sound.duration,
+            durationMs = sound.durationMs,
             isPlaying = state.isPlaying,
             waveform = state.waveform,
+            positionMs = playbackPositionMs,
             onTogglePlay = onTogglePlay,
         )
 
@@ -232,7 +239,13 @@ private fun SoundDetail(
 }
 
 @Composable
-private fun PlayerCard(duration: String, isPlaying: Boolean, waveform: List<Float>, onTogglePlay: () -> Unit) {
+private fun PlayerCard(
+    durationMs: Long,
+    isPlaying: Boolean,
+    waveform: List<Float>,
+    positionMs: () -> Long?,
+    onTogglePlay: () -> Unit,
+) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         shape = RoundedCornerShape(24.dp),
@@ -242,6 +255,7 @@ private fun PlayerCard(duration: String, isPlaying: Boolean, waveform: List<Floa
             if (waveform.isNotEmpty()) {
                 WaveformBars(
                     levels = waveform,
+                    progress = { positionMs()?.let { it.toFloat() / durationMs.coerceAtLeast(1) } },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp),
@@ -257,10 +271,7 @@ private fun PlayerCard(duration: String, isPlaying: Boolean, waveform: List<Floa
                         contentDescription = if (isPlaying) "Arrêter" else "Écouter",
                     )
                 }
-                Text(
-                    text = if (isPlaying) "En lecture · $duration" else duration,
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                PlaybackTime(positionMs = positionMs, durationMs = durationMs)
             }
         }
     }
@@ -309,6 +320,7 @@ private val previewSound = SoundDetailUi(
     uri = "",
     origin = "Importé du catalogue Freesound",
     duration = "0:04",
+    durationMs = 4_000,
     addedOn = "18 nov. 2026",
     author = "alice",
     license = "CC BY 4.0",

@@ -12,6 +12,7 @@ import com.esgi.sounddeck.SoundDeckApplication
 import com.esgi.sounddeck.audio.AudioEditor
 import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.WaveformReader
+import com.esgi.sounddeck.audio.observePosition
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.repository.SoundRepository
@@ -52,6 +53,13 @@ class EditViewModel(
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = EditUiState.Loading,
         )
+
+    /**
+     * Position of the preview while it plays, from the start of the selection; null otherwise.
+     * Kept apart from [uiState], as it changes many times a second.
+     */
+    val playbackPositionMs: StateFlow<Long?> = audioPlayer.observePosition(PREVIEW_ID)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     init {
         viewModelScope.launch { load() }
