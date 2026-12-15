@@ -2,7 +2,7 @@ package com.esgi.sounddeck.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ---- Thème clair ----
+// Light theme
 val primaryLight = Color(0xFF495AC2)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFDCDFFE)
@@ -15,7 +15,7 @@ val onSurfaceVariantLight = Color(0xFF46464F)
 val surfaceContainerLight = Color(0xFFEFEDF6)
 val outlineLight = Color(0xFF777680)
 
-// ---- Thème sombre ----
+// Dark theme
 val primaryDark = Color(0xFFB9C1FE)
 val onPrimaryDark = Color(0xFF122273)
 val primaryContainerDark = Color(0xFF3041A9)
@@ -28,7 +28,7 @@ val onSurfaceVariantDark = Color(0xFFC7C5D0)
 val surfaceContainerDark = Color(0xFF201F25)
 val outlineDark = Color(0xFF908F99)
 
-// ---- Soundboard tiles ----
+// Sound tiles
 val tileColorsLight = listOf(
     Color(0xFFE1E0FF),
     Color(0xFFFFD9E2),

@@ -10,12 +10,10 @@ object Routes {
     const val RECORD = "record"
     const val SETTINGS = "settings"
 
-    // Routes avec un argument : {soundId} sera remplacé par un vrai identifiant.
     const val SOUND_ID_ARG = "soundId"
     const val DETAIL = "detail/{$SOUND_ID_ARG}"
     const val EDIT = "edit/{$SOUND_ID_ARG}"
 
-    // Fonctions pour construire une route concrète : detail(42) -> "detail/42"
     fun detail(soundId: Long) = "detail/$soundId"
     fun edit(soundId: Long) = "edit/$soundId"
 }
