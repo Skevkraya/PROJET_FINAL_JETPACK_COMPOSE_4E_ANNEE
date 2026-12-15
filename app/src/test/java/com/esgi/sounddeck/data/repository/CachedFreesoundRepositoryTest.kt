@@ -135,4 +135,16 @@ class CachedFreesoundRepositoryTest {
         assertEquals(SearchResult.Success(emptyList()), repository.search("   "))
         assertTrue(api.queries.isEmpty())
     }
+
+    @Test
+    fun `clearing the cache removes every kept search`() = runTest {
+        repository.search("applause")
+        repository.search("rain")
+
+        repository.clearCache()
+
+        assertEquals(emptyList<String>(), repository.observeRecentSearches().first())
+        goOffline()
+        assertEquals(SearchResult.Failure(SearchError.NO_CONNECTION), repository.search("applause"))
+    }
 }

@@ -24,6 +24,10 @@ class FakeSearchCacheDao : SearchCacheDao() {
         }
     }
 
+    override suspend fun clearAll() {
+        rows.value = emptyList()
+    }
+
     override suspend fun deleteSearch(searchText: String) {
         rows.update { list -> list.filterNot { it.searchText == searchText } }
     }

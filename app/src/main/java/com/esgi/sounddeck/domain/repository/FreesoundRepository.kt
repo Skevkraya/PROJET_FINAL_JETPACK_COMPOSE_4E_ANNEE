@@ -12,4 +12,7 @@ interface FreesoundRepository {
 
     /** Searches available offline, most recent first. */
     fun observeRecentSearches(): Flow<List<String>>
+
+    /** Deletes every search kept for offline use. */
+    suspend fun clearCache()
 }
