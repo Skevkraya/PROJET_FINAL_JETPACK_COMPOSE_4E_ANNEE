@@ -14,6 +14,7 @@ import com.esgi.sounddeck.audio.WaveformReader
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
+import com.esgi.sounddeck.domain.repository.SoundExporter
 import com.esgi.sounddeck.domain.repository.SoundRepository
 import com.esgi.sounddeck.domain.repository.SoundboardRepository
 import com.esgi.sounddeck.ui.common.formatDuration
@@ -39,6 +40,7 @@ class SoundDetailViewModel(
     private val soundboardRepository: SoundboardRepository,
     private val audioPlayer: AudioPlayer,
     private val waveformReader: WaveformReader,
+    private val soundExporter: SoundExporter,
     private val zoneId: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
@@ -46,6 +48,12 @@ class SoundDetailViewModel(
     private val playbackId = "detail-$soundId"
     private val deletion = MutableStateFlow(Deletion.NONE)
     private val waveform = MutableStateFlow<List<Float>>(emptyList())
+    private val message = MutableStateFlow<DetailMessage?>(null)
+
+    /** What the screen shows besides the sound itself, grouped because `combine` takes five flows at most. */
+    private val extras = combine(deletion, waveform, message) { deletion, waveform, message ->
+        Extras(deletion, waveform, message)
+    }
 
     init {
         viewModelScope.launch { readWaveform() }
@@ -56,9 +64,9 @@ class SoundDetailViewModel(
             soundRepository.observeSound(soundId),
             soundboardRepository.observeButtons(HOME_SOUNDBOARD_ID),
             audioPlayer.state,
-            deletion,
-            waveform,
-        ) { sound, homeButtons, playback, deletion, waveform ->
+            extras,
+        ) { sound, homeButtons, playback, extras ->
+            val deletion = extras.deletion
             val state: SoundDetailUiState = when {
                 deletion == Deletion.DONE -> SoundDetailUiState.Deleted
                 // While deleting, the sound disappears before the deletion ends: not a missing sound.
@@ -68,7 +76,8 @@ class SoundDetailViewModel(
                     sound = sound.toDetailUi(),
                     homeButtonId = homeButtons.firstOrNull { it.sound.id == soundId }?.id,
                     isPlaying = playback.isActive(playbackId),
-                    waveform = waveform,
+                    waveform = extras.waveform,
+                    message = extras.message,
                 )
             }
             state
@@ -126,6 +135,25 @@ class SoundDetailViewModel(
         }
     }
 
+    /** Copies the sound to [targetUri], the document the user created in the system file picker. */
+    fun onExport(targetUri: String) {
+        val state = uiState.value as? SoundDetailUiState.Loaded ?: return
+        viewModelScope.launch {
+            message.value = try {
+                soundExporter.export(state.sound.uri, targetUri)
+                DetailMessage.EXPORTED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DetailMessage.EXPORT_FAILED
+            }
+        }
+    }
+
+    fun onMessageShown() {
+        message.value = null
+    }
+
     override fun onCleared() {
         audioPlayer.release()
     }
@@ -142,9 +170,12 @@ class SoundDetailViewModel(
         author = author,
         license = license?.let { formatLicense(it) },
         isFavorite = isFavorite,
+        exportFileName = exportFileName(name, uri),
     )
 
     private enum class Deletion { NONE, IN_PROGRESS, DONE }
+
+    private data class Extras(val deletion: Deletion, val waveform: List<Float>, val message: DetailMessage?)
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
@@ -159,6 +190,7 @@ class SoundDetailViewModel(
                     soundboardRepository = container.soundboardRepository,
                     audioPlayer = container.createAudioPlayer(),
                     waveformReader = container.waveformReader,
+                    soundExporter = container.soundExporter,
                 )
             }
         }

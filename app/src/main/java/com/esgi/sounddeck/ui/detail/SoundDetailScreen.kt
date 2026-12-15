@@ -1,5 +1,7 @@
 package com.esgi.sounddeck.ui.detail
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +23,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,21 +57,40 @@ fun SoundDetailRoute(
     viewModel: SoundDetailViewModel = viewModel(factory = SoundDetailViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    // The system file picker creates the document; the app then only writes into it.
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(EXPORT_MIME_TYPE)) { uri ->
+        uri?.let { viewModel.onExport(it.toString()) }
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStopPlayback() }
     LaunchedEffect(uiState) {
         if (uiState == SoundDetailUiState.Deleted) onBack()
+        val message = (uiState as? SoundDetailUiState.Loaded)?.message ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            when (message) {
+                DetailMessage.EXPORTED -> "Son exporté."
+                DetailMessage.EXPORT_FAILED -> "Export impossible. Réessaie."
+            },
+        )
+        viewModel.onMessageShown()
     }
 
-    SoundDetailScreen(
-        uiState = uiState,
-        onTogglePlay = viewModel::onTogglePlay,
-        onToggleFavorite = viewModel::onToggleFavorite,
-        onToggleSoundboard = viewModel::onToggleSoundboard,
-        onDelete = viewModel::onDelete,
-        onEdit = onEdit,
-    )
+    Box(Modifier.fillMaxSize()) {
+        SoundDetailScreen(
+            uiState = uiState,
+            onTogglePlay = viewModel::onTogglePlay,
+            onToggleFavorite = viewModel::onToggleFavorite,
+            onToggleSoundboard = viewModel::onToggleSoundboard,
+            onDelete = viewModel::onDelete,
+            onEdit = onEdit,
+            onExport = { fileName -> exportLauncher.launch(fileName) },
+        )
+        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+    }
 }
+
+private const val EXPORT_MIME_TYPE = "audio/*"
 
 @Composable
 fun SoundDetailScreen(
@@ -76,6 +100,7 @@ fun SoundDetailScreen(
     onToggleSoundboard: () -> Unit,
     onDelete: () -> Unit,
     onEdit: () -> Unit,
+    onExport: (fileName: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize()) {
@@ -97,6 +122,7 @@ fun SoundDetailScreen(
                 onToggleSoundboard = onToggleSoundboard,
                 onDelete = onDelete,
                 onEdit = onEdit,
+                onExport = onExport,
             )
         }
     }
@@ -110,6 +136,7 @@ private fun SoundDetail(
     onToggleSoundboard: () -> Unit,
     onDelete: () -> Unit,
     onEdit: () -> Unit,
+    onExport: (fileName: String) -> Unit,
 ) {
     val sound = state.sound
     var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -167,6 +194,11 @@ private fun SoundDetail(
             InfoRow("Ajouté le", sound.addedOn)
             sound.author?.let { InfoRow("Auteur", it) }
             sound.license?.let { InfoRow("Licence", it) }
+        }
+
+        OutlinedButton(onClick = { onExport(sound.exportFileName) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = null, Modifier.size(18.dp))
+            Text("Exporter dans les fichiers", Modifier.padding(start = 8.dp))
         }
 
         TextButton(
@@ -281,6 +313,7 @@ private val previewSound = SoundDetailUi(
     author = "alice",
     license = "CC BY 4.0",
     isFavorite = true,
+    exportFileName = "Applaudissements.mp3",
 )
 
 @Preview(showBackground = true)
@@ -299,6 +332,7 @@ private fun SoundDetailScreenPreview() {
             onToggleSoundboard = {},
             onDelete = {},
             onEdit = {},
+            onExport = {},
         )
     }
 }
@@ -321,6 +355,7 @@ private fun RecordedSoundDetailPreview() {
             onToggleSoundboard = {},
             onDelete = {},
             onEdit = {},
+            onExport = {},
         )
     }
 }

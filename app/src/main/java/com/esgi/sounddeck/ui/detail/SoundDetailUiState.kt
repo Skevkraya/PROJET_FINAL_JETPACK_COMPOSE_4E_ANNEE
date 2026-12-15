@@ -18,6 +18,8 @@ sealed interface SoundDetailUiState {
         val isPlaying: Boolean,
         /** Empty while the file is read, or if it cannot be read. */
         val waveform: List<Float> = emptyList(),
+        /** One-shot feedback, cleared with `onMessageShown` once displayed. */
+        val message: DetailMessage? = null,
     ) : SoundDetailUiState {
         val isOnSoundboard: Boolean get() = homeButtonId != null
     }
@@ -35,4 +37,11 @@ data class SoundDetailUi(
     val author: String?,
     val license: String?,
     val isFavorite: Boolean,
+    /** Name proposed by the system file picker when exporting. */
+    val exportFileName: String,
 )
+
+enum class DetailMessage {
+    EXPORTED,
+    EXPORT_FAILED,
+}
