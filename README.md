@@ -39,8 +39,8 @@ Conformément au sujet, les tests unitaires portent sur les ViewModels, les repo
 Sont exclus du calcul : les fonctions `@Composable` et `@Preview` (interface), le package `ui.theme`,
 `MainActivity`, `SoundDeckApplication`, `ExoAudioPlayer` (lecture audio réelle, qui nécessite un appareil ;
 les ViewModels sont testés avec `FakeAudioPlayer`), `MediaAudioRecorder` (enregistrement réel au micro ;
-`RecordViewModel` est testé avec `FakeAudioRecorder`), `MediaWaveformReader` (décodage audio réel ;
-le calcul de la forme d'onde est testé à part), `MicPermissionState` (demande de permission au système ;
+`RecordViewModel` est testé avec `FakeAudioRecorder`), `MediaWaveformReader` et `MediaAudioEditor` (décodage et encodage audio réels ;
+le calcul de la forme d'onde et du volume est testé à part), `MicPermissionState` (demande de permission au système ;
 la règle de décision `resolveMicPermissionStatus` est testée à part), `DefaultAppContainer` et `FreesoundApiFactory` (assemblage des dépendances et du client réseau),
 la base Room (`SoundDeckDatabase`, `SeedCallback` et le code généré `*_Impl`, couverts par les tests instrumentés de `app/src/androidTest`) et les classes générées (`BuildConfig`, `ComposableSingletons`).
 
