@@ -30,16 +30,12 @@ import com.esgi.sounddeck.ui.search.SearchRoute
 import com.esgi.sounddeck.ui.settings.SettingsScreen
 import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
 
-/**
- * Composable racine de l'application : les barres (haut et bas) + la zone de navigation.
- */
+/** Root of the app: top bar, bottom navigation bar on the tabs, and the navigation host. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SoundDeckApp() {
-    // Le "chauffeur" : garde la pile des écrans. remember -> le même pendant toute la vie de l'écran.
     val navController = rememberNavController()
 
-    // On OBSERVE l'écran en haut de la pile : à chaque navigation, ce qui suit se recompose.
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val currentTab = TopLevelDestination.entries.firstOrNull { it.route == currentRoute }
@@ -50,7 +46,6 @@ fun SoundDeckApp() {
             TopAppBar(
                 title = { Text(titleFor(currentRoute)) },
                 navigationIcon = {
-                    // Flèche retour seulement hors des onglets (Détail, Édition, Paramètres).
                     if (!isOnTab) {
                         IconButton(onClick = { navController.navigateUp() }) {
                             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Retour")
@@ -58,7 +53,6 @@ fun SoundDeckApp() {
                     }
                 },
                 actions = {
-                    // Icône Paramètres partout, sauf sur l'écran Paramètres lui-même.
                     if (currentRoute != Routes.SETTINGS) {
                         IconButton(onClick = { navController.navigate(Routes.SETTINGS) }) {
                             Icon(painterResource(R.drawable.ic_settings), contentDescription = "Paramètres")
@@ -68,7 +62,6 @@ fun SoundDeckApp() {
             )
         },
         bottomBar = {
-            // Barre du bas seulement sur les 4 onglets.
             if (isOnTab) {
                 NavigationBar {
                     TopLevelDestination.entries.forEach { tab ->
@@ -100,7 +93,6 @@ fun SoundDeckApp() {
             composable(Routes.RECORD) { RecordRoute() }
             composable(Routes.SETTINGS) { SettingsScreen() }
 
-            // Route avec argument : on déclare son nom et son type (Long).
             composable(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument(Routes.SOUND_ID_ARG) { type = NavType.LongType }),
@@ -131,11 +123,8 @@ fun SoundDeckApp() {
 }
 
 /**
- * Change d'onglet proprement (même logique que selectTab dans TaskFlow) :
- * - popUpTo(départ) : on ne garde pas une pile Soundboard > Recherche > Bibliothèque > ...
- *   -> le bouton retour depuis un onglet ramène au Soundboard, puis quitte l'app ;
- * - saveState / restoreState : chaque onglet retrouve son état quand on y revient ;
- * - launchSingleTop : recliquer sur l'onglet courant ne l'empile pas une 2e fois.
+ * Switches tab without stacking them: back from any tab returns to the soundboard, then leaves the app.
+ * Each tab keeps its state (scroll, search, filters) when the user comes back to it.
  */
 private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     navigate(tab.route) {
@@ -145,7 +134,6 @@ private fun NavHostController.navigateToTab(tab: TopLevelDestination) {
     }
 }
 
-/** Titre de la barre du haut selon l'écran courant. */
 private fun titleFor(route: String?): String = when (route) {
     Routes.SOUNDBOARD -> "Mon soundboard"
     Routes.LIBRARY -> "Bibliothèque"

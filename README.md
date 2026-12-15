@@ -91,7 +91,7 @@ En ligne de commande : `./gradlew installDebug` (sous Windows : `.\gradlew insta
 | Base locale Room | Sons, soundboards, boutons (clés étrangères avec suppression en cascade) et cache des recherches. **Migration** de la version 1 à la version 2 sans perte de données. |
 | Dark mode natif | Thème **Material 3** clair et sombre, qui suit le téléphone par défaut ; choix *Système / Clair / Sombre* dans les Paramètres. |
 | Kotlin uniquement, UI 100 % Compose | Aucun fichier Java ni layout XML. Les seuls XML sont le Manifest, les icônes vectorielles et les ressources du modèle Android Studio. |
-| Tests unitaires ≥ 50 % | **179 tests unitaires**, **81,3 % des lignes** couvertes (Kover), plus 9 tests instrumentés pour Room. |
+| Tests unitaires ≥ 50 % | **179 tests unitaires**, **81,3 % des lignes** couvertes (Kover), plus 8 tests instrumentés pour Room. |
 | Composables réutilisables, gestion de l'état | *State hoisting* systématique (voir [Architecture](#architecture)), `remember` / `rememberSaveable` pour l'état purement visuel, `key` sur les listes, composables partagés (`WaveformBars`, `SoundTile`…). |
 | Architecture MVVM | ViewModels exposant un `StateFlow` d'état immuable, repositories pour les données, couche `domain` indépendante. |
 | Git : branches, commits, PR | Branches `main` / `develop` / `feature/*`, une PR par ticket, commits conventionnels. |
@@ -191,7 +191,7 @@ com.esgi.sounddeck
 
 Sous Windows, remplacer `./gradlew` par `.\gradlew`.
 
-**Résultats :** 179 tests unitaires et 9 tests instrumentés, tous verts ; **81,3 % des lignes**, 86 % des classes
+**Résultats :** 179 tests unitaires et 8 tests instrumentés, tous verts ; **81,3 % des lignes**, 86 % des classes
 et 86 % des instructions couvertes.
 
 **Ce qui est testé :**
