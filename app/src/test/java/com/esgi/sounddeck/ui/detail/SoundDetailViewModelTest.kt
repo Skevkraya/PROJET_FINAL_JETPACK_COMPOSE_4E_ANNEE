@@ -2,6 +2,7 @@ package com.esgi.sounddeck.ui.detail
 
 import androidx.lifecycle.SavedStateHandle
 import com.esgi.sounddeck.audio.FakeAudioPlayer
+import com.esgi.sounddeck.audio.FakeWaveformReader
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
@@ -52,6 +53,7 @@ class SoundDetailViewModelTest {
         SoundboardButton(id = 10, soundboardId = HOME_SOUNDBOARD_ID, position = 0, sound = laugh),
     )
     private val audioPlayer = FakeAudioPlayer()
+    private val waveformReader = FakeWaveformReader()
 
     private fun TestScope.createViewModel(soundId: Long): SoundDetailViewModel {
         val viewModel = SoundDetailViewModel(
@@ -59,6 +61,7 @@ class SoundDetailViewModelTest {
             soundRepository = soundRepository,
             soundboardRepository = soundboardRepository,
             audioPlayer = audioPlayer,
+            waveformReader = waveformReader,
             zoneId = ZoneOffset.UTC,
         )
         backgroundScope.launch(mainDispatcherRule.dispatcher) { viewModel.uiState.collect {} }
@@ -157,5 +160,23 @@ class SoundDetailViewModelTest {
         viewModel.onStopPlayback()
 
         assertFalse(viewModel.loaded().isPlaying)
+    }
+
+    @Test
+    fun `the waveform of the sound file is shown`() = runTest {
+        val viewModel = createViewModel(soundId = 1)
+
+        assertEquals(listOf(applause.uri), waveformReader.readUris)
+        assertEquals(listOf(0.2f, 1f, 0.5f), viewModel.loaded().waveform)
+    }
+
+    @Test
+    fun `an unreadable file shows the sound without waveform`() = runTest {
+        waveformReader.error = IllegalStateException("Unsupported format")
+
+        val viewModel = createViewModel(soundId = 1)
+
+        assertEquals("Applaudissements", viewModel.loaded().sound.name)
+        assertTrue(viewModel.loaded().waveform.isEmpty())
     }
 }

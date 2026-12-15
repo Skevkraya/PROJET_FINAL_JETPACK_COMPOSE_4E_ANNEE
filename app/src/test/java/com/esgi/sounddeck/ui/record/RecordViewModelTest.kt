@@ -2,6 +2,7 @@ package com.esgi.sounddeck.ui.record
 
 import com.esgi.sounddeck.audio.FakeAudioPlayer
 import com.esgi.sounddeck.audio.FakeAudioRecorder
+import com.esgi.sounddeck.audio.FakeWaveformReader
 import com.esgi.sounddeck.data.file.FakeSoundFileStorage
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.SoundOrigin
@@ -33,6 +34,7 @@ class RecordViewModelTest {
         sound(id = 2, name = "Klaxon").copy(origin = SoundOrigin.IMPORTED),
     )
     private val soundboardRepository = FakeSoundboardRepository()
+    private val waveformReader = FakeWaveformReader()
     private var now = 10_000L
 
     private fun TestScope.createViewModel(): RecordViewModel {
@@ -42,6 +44,7 @@ class RecordViewModelTest {
             fileStorage = fileStorage,
             soundRepository = soundRepository,
             soundboardRepository = soundboardRepository,
+            waveformReader = waveformReader,
             elapsedClock = { now },
             wallClock = { CREATED_AT },
         )
@@ -249,6 +252,53 @@ class RecordViewModelTest {
         viewModel.onMessageShown()
 
         assertNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `while recording, the live waveform follows the microphone level`() = runTest {
+        val viewModel = createViewModel()
+        recorder.amplitude = 32_767
+        viewModel.onStartRecording()
+
+        advanceTimeBy(250)
+
+        val levels = viewModel.uiState.value.liveLevels
+        assertEquals(3, levels.size)
+        assertTrue(levels.all { it == 1f })
+        viewModel.onStopRecording()
+    }
+
+    @Test
+    fun `the live waveform keeps only the last moments`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onStartRecording()
+
+        advanceTimeBy(100L * (RecordViewModel.LIVE_BARS + 10))
+
+        assertEquals(RecordViewModel.LIVE_BARS, viewModel.uiState.value.liveLevels.size)
+        viewModel.onStopRecording()
+    }
+
+    @Test
+    fun `a finished recording shows the waveform of its file`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.record(durationMs = 2_000)
+
+        assertEquals(listOf(recordedUri), waveformReader.readUris)
+        assertEquals(listOf(0.2f, 1f, 0.5f), viewModel.uiState.value.waveform)
+        assertTrue(viewModel.uiState.value.liveLevels.isEmpty())
+    }
+
+    @Test
+    fun `an unreadable recording is kept, without waveform`() = runTest {
+        waveformReader.error = IllegalStateException("Unsupported format")
+        val viewModel = createViewModel()
+
+        viewModel.record(durationMs = 2_000)
+
+        assertEquals(RecordPhase.RECORDED, viewModel.uiState.value.phase)
+        assertTrue(viewModel.uiState.value.waveform.isEmpty())
     }
 
     private companion object {
