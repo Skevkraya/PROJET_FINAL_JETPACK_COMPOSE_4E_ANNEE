@@ -9,7 +9,8 @@ class FakeSoundFileStorage : SoundFileStorage {
 
     override fun newSoundFile(extension: String): File = File("sounds/${++createdFiles}.$extension")
 
-    override fun uriOf(file: File): String = "file://${file.path}"
+    /** Same URI on every system: `File.path` would use `\` on Windows. */
+    override fun uriOf(file: File): String = "file://${file.invariantSeparatorsPath}"
 
     override fun delete(uri: String) {
         deletedUris += uri
