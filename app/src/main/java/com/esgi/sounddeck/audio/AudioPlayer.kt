@@ -11,8 +11,12 @@ interface AudioPlayer {
 
     val state: StateFlow<PlaybackState>
 
-    /** Starts playing [uri] (local file, raw resource or URL). Restarts it if [id] is already playing. */
-    fun play(id: String, uri: String)
+    /**
+     * Starts playing [uri] (local file, raw resource or URL). Restarts it if [id] is already playing.
+     *
+     * @param clipMs when set, only this part of the sound is played, in milliseconds.
+     */
+    fun play(id: String, uri: String, clipMs: LongRange? = null)
 
     fun stop(id: String)
 

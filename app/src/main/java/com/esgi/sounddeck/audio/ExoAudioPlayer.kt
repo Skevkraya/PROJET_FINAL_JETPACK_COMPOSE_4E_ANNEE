@@ -28,18 +28,31 @@ class ExoAudioPlayer(private val context: Context) : AudioPlayer {
         .setContentType(C.AUDIO_CONTENT_TYPE_SONIFICATION)
         .build()
 
-    override fun play(id: String, uri: String) {
+    override fun play(id: String, uri: String, clipMs: LongRange?) {
         stop(id)
         val player = ExoPlayer.Builder(context).build()
         // Audio focus is not handled: requesting it would pause the other sounds of the soundboard.
         player.setAudioAttributes(audioAttributes, false)
         player.addListener(PlayerListener(id, player))
-        player.setMediaItem(MediaItem.fromUri(uri))
+        player.setMediaItem(mediaItem(uri, clipMs))
         player.prepare()
         player.play()
         players[id] = player
         _state.update { if (it.failedId == id) it.copy(failedId = null) else it }
         publish()
+    }
+
+    private fun mediaItem(uri: String, clipMs: LongRange?): MediaItem {
+        val builder = MediaItem.Builder().setUri(uri)
+        if (clipMs != null) {
+            builder.setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(clipMs.first)
+                    .setEndPositionMs(clipMs.last)
+                    .build(),
+            )
+        }
+        return builder.build()
     }
 
     override fun stop(id: String) {

@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
  *
  * @param slots number of bar positions; when there are fewer levels, they are aligned to the right,
  * so that a live waveform grows from the right and scrolls to the left.
+ * @param highlight when set, only the bars in this fraction of the waveform (0 to 1) use [color];
+ * the others use [dimmedColor].
  */
 @Composable
 fun WaveformBars(
@@ -22,6 +24,8 @@ fun WaveformBars(
     modifier: Modifier = Modifier,
     slots: Int = levels.size,
     color: Color = MaterialTheme.colorScheme.primary,
+    highlight: ClosedFloatingPointRange<Float>? = null,
+    dimmedColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
     Canvas(modifier) {
         if (slots <= 0) return@Canvas
@@ -32,8 +36,10 @@ fun WaveformBars(
         levels.takeLast(slots).forEachIndexed { index, level ->
             val height = maxOf(minHeight, level.coerceIn(0f, 1f) * size.height)
             val left = (firstSlot.coerceAtLeast(0) + index) * slotWidth + (slotWidth - barWidth) / 2
+            val position = (index + 0.5f) / levels.size
+            val isHighlighted = highlight == null || position in highlight
             drawRoundRect(
-                color = color,
+                color = if (isHighlighted) color else dimmedColor,
                 topLeft = Offset(left, (size.height - height) / 2),
                 size = Size(barWidth, height),
                 cornerRadius = CornerRadius(barWidth / 2),

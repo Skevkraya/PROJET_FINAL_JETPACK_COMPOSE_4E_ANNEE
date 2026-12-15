@@ -98,6 +98,7 @@ kover {
                     "com.esgi.sounddeck.audio.ExoAudioPlayer",
                     "com.esgi.sounddeck.audio.MediaAudioRecorder",
                     "com.esgi.sounddeck.audio.MediaWaveformReader",
+                    "com.esgi.sounddeck.audio.MediaAudioEditor*",
                     "com.esgi.sounddeck.data.DefaultAppContainer",
                     "com.esgi.sounddeck.data.remote.FreesoundApiFactory*",
                     "com.esgi.sounddeck.data.local.SoundDeckDatabase*",

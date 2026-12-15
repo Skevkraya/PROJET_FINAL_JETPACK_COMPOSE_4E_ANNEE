@@ -48,6 +48,7 @@ import com.esgi.sounddeck.ui.theme.SoundDeckTheme
 @Composable
 fun SoundDetailRoute(
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     viewModel: SoundDetailViewModel = viewModel(factory = SoundDetailViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,6 +64,7 @@ fun SoundDetailRoute(
         onToggleFavorite = viewModel::onToggleFavorite,
         onToggleSoundboard = viewModel::onToggleSoundboard,
         onDelete = viewModel::onDelete,
+        onEdit = onEdit,
     )
 }
 
@@ -73,6 +75,7 @@ fun SoundDetailScreen(
     onToggleFavorite: () -> Unit,
     onToggleSoundboard: () -> Unit,
     onDelete: () -> Unit,
+    onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize()) {
@@ -93,6 +96,7 @@ fun SoundDetailScreen(
                 onToggleFavorite = onToggleFavorite,
                 onToggleSoundboard = onToggleSoundboard,
                 onDelete = onDelete,
+                onEdit = onEdit,
             )
         }
     }
@@ -105,6 +109,7 @@ private fun SoundDetail(
     onToggleFavorite: () -> Unit,
     onToggleSoundboard: () -> Unit,
     onDelete: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val sound = state.sound
     var isDeleteDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -145,7 +150,17 @@ private fun SoundDetail(
             )
         }
 
-        SoundboardButton(isOnSoundboard = state.isOnSoundboard, onClick = onToggleSoundboard)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SoundboardButton(
+                isOnSoundboard = state.isOnSoundboard,
+                onClick = onToggleSoundboard,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
+                Icon(painterResource(R.drawable.ic_edit), contentDescription = null, Modifier.size(18.dp))
+                Text("Éditer", Modifier.padding(start = 8.dp))
+            }
+        }
 
         Column {
             InfoRow("Durée", sound.duration)
@@ -220,16 +235,16 @@ private fun PlayerCard(duration: String, isPlaying: Boolean, waveform: List<Floa
 }
 
 @Composable
-private fun SoundboardButton(isOnSoundboard: Boolean, onClick: () -> Unit) {
+private fun SoundboardButton(isOnSoundboard: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (isOnSoundboard) {
-        FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        FilledTonalButton(onClick = onClick, modifier = modifier) {
             Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp))
             Text("Sur la soundboard", Modifier.padding(start = 8.dp))
         }
     } else {
-        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onClick, modifier = modifier) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
-            Text("Ajouter à la soundboard", Modifier.padding(start = 8.dp))
+            Text("Ajouter", Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -283,6 +298,7 @@ private fun SoundDetailScreenPreview() {
             onToggleFavorite = {},
             onToggleSoundboard = {},
             onDelete = {},
+            onEdit = {},
         )
     }
 }
@@ -304,6 +320,7 @@ private fun RecordedSoundDetailPreview() {
             onToggleFavorite = {},
             onToggleSoundboard = {},
             onDelete = {},
+            onEdit = {},
         )
     }
 }

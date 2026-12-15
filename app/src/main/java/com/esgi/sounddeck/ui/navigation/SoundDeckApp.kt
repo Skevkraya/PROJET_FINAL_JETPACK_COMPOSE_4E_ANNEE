@@ -23,7 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.esgi.sounddeck.R
 import com.esgi.sounddeck.ui.detail.SoundDetailRoute
-import com.esgi.sounddeck.ui.edit.EditSoundScreen
+import com.esgi.sounddeck.ui.edit.EditRoute
 import com.esgi.sounddeck.ui.library.LibraryRoute
 import com.esgi.sounddeck.ui.record.RecordRoute
 import com.esgi.sounddeck.ui.search.SearchRoute
@@ -104,15 +104,27 @@ fun SoundDeckApp() {
             composable(
                 route = Routes.DETAIL,
                 arguments = listOf(navArgument(Routes.SOUND_ID_ARG) { type = NavType.LongType }),
-            ) {
-                SoundDetailRoute(onBack = { navController.navigateUp() })
+            ) { entry ->
+                val soundId = entry.arguments?.getLong(Routes.SOUND_ID_ARG) ?: 0L
+                SoundDetailRoute(
+                    onBack = { navController.navigateUp() },
+                    onEdit = { navController.navigate(Routes.edit(soundId)) },
+                )
             }
             composable(
                 route = Routes.EDIT,
                 arguments = listOf(navArgument(Routes.SOUND_ID_ARG) { type = NavType.LongType }),
-            ) { entry ->
-                val soundId = entry.arguments?.getLong(Routes.SOUND_ID_ARG) ?: 0L
-                EditSoundScreen(soundId = soundId)
+            ) {
+                EditRoute(
+                    // The copy replaces both the editor and the original's detail:
+                    // going back from it returns to where the original was opened from.
+                    onSaved = { copyId ->
+                        navController.navigate(Routes.detail(copyId)) {
+                            popUpTo(Routes.DETAIL) { inclusive = true }
+                        }
+                    },
+                    onCancel = { navController.navigateUp() },
+                )
             }
         }
     }

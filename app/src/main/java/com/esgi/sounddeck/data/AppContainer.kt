@@ -5,9 +5,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.esgi.sounddeck.BuildConfig
+import com.esgi.sounddeck.audio.AudioEditor
 import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.AudioRecorder
 import com.esgi.sounddeck.audio.ExoAudioPlayer
+import com.esgi.sounddeck.audio.MediaAudioEditor
 import com.esgi.sounddeck.audio.MediaAudioRecorder
 import com.esgi.sounddeck.audio.MediaWaveformReader
 import com.esgi.sounddeck.audio.WaveformReader
@@ -48,6 +50,8 @@ interface AppContainer {
     fun createAudioRecorder(): AudioRecorder
 
     val waveformReader: WaveformReader
+
+    val audioEditor: AudioEditor
 }
 
 /**
@@ -93,6 +97,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     override fun createAudioRecorder(): AudioRecorder = MediaAudioRecorder(context)
 
     override val waveformReader: WaveformReader by lazy { MediaWaveformReader(context) }
+
+    override val audioEditor: AudioEditor by lazy { MediaAudioEditor(context) }
 
     private companion object {
         const val SOUNDS_DIRECTORY = "sounds"
