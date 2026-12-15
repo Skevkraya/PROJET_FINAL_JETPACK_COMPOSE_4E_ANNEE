@@ -20,6 +20,10 @@ enum class RecordMessage {
 data class RecordUiState(
     val phase: RecordPhase = RecordPhase.READY,
     val elapsedMs: Long = 0,
+    /** Microphone level of the last moments while recording, oldest first, between 0 and 1. */
+    val liveLevels: List<Float> = emptyList(),
+    /** Waveform of the finished recording; empty while it is read or if it cannot be read. */
+    val waveform: List<Float> = emptyList(),
     val name: String = "",
     val isPreviewPlaying: Boolean = false,
     val isSaving: Boolean = false,

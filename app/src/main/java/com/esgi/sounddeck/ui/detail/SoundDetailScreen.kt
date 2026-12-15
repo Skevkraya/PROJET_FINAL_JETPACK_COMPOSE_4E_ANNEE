@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.sounddeck.R
+import com.esgi.sounddeck.ui.common.WaveformBars
 import com.esgi.sounddeck.ui.theme.SoundDeckTheme
 
 @Composable
@@ -114,7 +116,12 @@ private fun SoundDetail(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        PlayerCard(duration = sound.duration, isPlaying = state.isPlaying, onTogglePlay = onTogglePlay)
+        PlayerCard(
+            duration = sound.duration,
+            isPlaying = state.isPlaying,
+            waveform = state.waveform,
+            onTogglePlay = onTogglePlay,
+        )
 
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,27 +185,36 @@ private fun SoundDetail(
 }
 
 @Composable
-private fun PlayerCard(duration: String, isPlaying: Boolean, onTogglePlay: () -> Unit) {
+private fun PlayerCard(duration: String, isPlaying: Boolean, waveform: List<Float>, onTogglePlay: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         shape = RoundedCornerShape(24.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(56.dp)) {
-                Icon(
-                    painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    contentDescription = if (isPlaying) "Arrêter" else "Écouter",
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (waveform.isNotEmpty()) {
+                WaveformBars(
+                    levels = waveform,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp),
                 )
             }
-            Text(
-                text = if (isPlaying) "En lecture · $duration" else duration,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                FilledIconButton(onClick = onTogglePlay, modifier = Modifier.size(56.dp)) {
+                    Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = if (isPlaying) "Arrêter" else "Écouter",
+                    )
+                }
+                Text(
+                    text = if (isPlaying) "En lecture · $duration" else duration,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }
@@ -257,7 +273,12 @@ private val previewSound = SoundDetailUi(
 private fun SoundDetailScreenPreview() {
     SoundDeckTheme {
         SoundDetailScreen(
-            uiState = SoundDetailUiState.Loaded(previewSound, homeButtonId = 1, isPlaying = false),
+            uiState = SoundDetailUiState.Loaded(
+                previewSound,
+                homeButtonId = 1,
+                isPlaying = false,
+                waveform = List(64) { index -> 0.2f + 0.8f * ((index * 37) % 11) / 10f },
+            ),
             onTogglePlay = {},
             onToggleFavorite = {},
             onToggleSoundboard = {},

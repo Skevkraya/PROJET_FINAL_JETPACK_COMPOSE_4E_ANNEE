@@ -10,6 +10,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.esgi.sounddeck.SoundDeckApplication
 import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.AudioRecorder
+import com.esgi.sounddeck.audio.WaveformReader
+import com.esgi.sounddeck.audio.normalizeAmplitude
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
@@ -41,6 +43,7 @@ class RecordViewModel(
     private val fileStorage: SoundFileStorage,
     private val soundRepository: SoundRepository,
     private val soundboardRepository: SoundboardRepository,
+    private val waveformReader: WaveformReader,
     private val elapsedClock: () -> Long,
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
@@ -79,7 +82,13 @@ class RecordViewModel(
         _uiState.value = RecordUiState(phase = RecordPhase.RECORDING)
         tickerJob = viewModelScope.launch {
             while (true) {
-                _uiState.update { it.copy(elapsedMs = elapsedClock() - startedAt) }
+                val level = normalizeAmplitude(recorder.maxAmplitude())
+                _uiState.update {
+                    it.copy(
+                        elapsedMs = elapsedClock() - startedAt,
+                        liveLevels = (it.liveLevels + level).takeLast(LIVE_BARS),
+                    )
+                }
                 delay(TICK_MS)
             }
         }
@@ -99,6 +108,7 @@ class RecordViewModel(
         recordedDurationMs = durationMs
         _uiState.value = RecordUiState(phase = RecordPhase.RECORDED, elapsedMs = durationMs)
         viewModelScope.launch { suggestName() }
+        recordingFile?.let { file -> viewModelScope.launch { readWaveform(file) } }
     }
 
     fun onTogglePreview() {
@@ -172,6 +182,17 @@ class RecordViewModel(
         _uiState.update { if (it.phase == RecordPhase.RECORDED && it.name.isEmpty()) it.copy(name = name) else it }
     }
 
+    private suspend fun readWaveform(file: File) {
+        val waveform = try {
+            waveformReader.read(fileStorage.uriOf(file), WAVEFORM_BARS)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        _uiState.update { if (it.phase == RecordPhase.RECORDED && recordingFile == file) it.copy(waveform = waveform) else it }
+    }
+
     private fun discardRecording() {
         audioPlayer.stop(PREVIEW_ID)
         recordingFile?.let { fileStorage.delete(fileStorage.uriOf(it)) }
@@ -183,6 +204,8 @@ class RecordViewModel(
         private const val TICK_MS = 100L
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val PREVIEW_ID = "record-preview"
+        const val LIVE_BARS = 48
+        private const val WAVEFORM_BARS = 64
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -193,6 +216,7 @@ class RecordViewModel(
                     fileStorage = container.soundFileStorage,
                     soundRepository = container.soundRepository,
                     soundboardRepository = container.soundboardRepository,
+                    waveformReader = container.waveformReader,
                     elapsedClock = SystemClock::elapsedRealtime,
                 )
             }
