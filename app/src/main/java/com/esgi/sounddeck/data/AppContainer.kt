@@ -9,6 +9,8 @@ import com.esgi.sounddeck.audio.AudioPlayer
 import com.esgi.sounddeck.audio.AudioRecorder
 import com.esgi.sounddeck.audio.ExoAudioPlayer
 import com.esgi.sounddeck.audio.MediaAudioRecorder
+import com.esgi.sounddeck.audio.MediaWaveformReader
+import com.esgi.sounddeck.audio.WaveformReader
 import com.esgi.sounddeck.data.file.InternalSoundFileStorage
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.data.local.SoundDeckDatabase
@@ -44,6 +46,8 @@ interface AppContainer {
 
     /** Creates a new recorder; the caller owns it and must release it. */
     fun createAudioRecorder(): AudioRecorder
+
+    val waveformReader: WaveformReader
 }
 
 /**
@@ -87,6 +91,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     override fun createAudioPlayer(): AudioPlayer = ExoAudioPlayer(context)
 
     override fun createAudioRecorder(): AudioRecorder = MediaAudioRecorder(context)
+
+    override val waveformReader: WaveformReader by lazy { MediaWaveformReader(context) }
 
     private companion object {
         const val SOUNDS_DIRECTORY = "sounds"

@@ -45,6 +45,12 @@ class MediaAudioRecorder(private val context: Context) : AudioRecorder {
         }
     }
 
+    override fun maxAmplitude(): Int = try {
+        recorder?.maxAmplitude ?: 0
+    } catch (e: IllegalStateException) {
+        0
+    }
+
     override fun release() {
         recorder?.release()
         recorder = null
