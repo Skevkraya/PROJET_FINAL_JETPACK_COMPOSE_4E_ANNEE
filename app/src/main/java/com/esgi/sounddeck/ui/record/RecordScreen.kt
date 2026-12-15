@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.esgi.sounddeck.R
+import com.esgi.sounddeck.ui.common.WaveformBars
 import com.esgi.sounddeck.ui.permission.MicPermissionRequired
 import com.esgi.sounddeck.ui.permission.rememberMicPermissionState
 import com.esgi.sounddeck.ui.theme.SoundDeckTheme
@@ -111,6 +113,15 @@ fun RecordScreen(
                 MaterialTheme.colorScheme.onSurface
             },
         )
+        if (uiState.phase == RecordPhase.RECORDING) {
+            WaveformBars(
+                levels = uiState.liveLevels,
+                slots = RecordViewModel.LIVE_BARS,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(WaveformHeight),
+            )
+        }
         Text(
             text = hint(uiState.phase),
             style = MaterialTheme.typography.bodyMedium,
@@ -162,6 +173,14 @@ private fun RecordedActions(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (uiState.waveform.isNotEmpty()) {
+            WaveformBars(
+                levels = uiState.waveform,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(WaveformHeight),
+            )
+        }
         OutlinedButton(onClick = onTogglePreview) {
             Icon(
                 painter = painterResource(if (uiState.isPreviewPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
@@ -191,6 +210,8 @@ private fun RecordedActions(
     }
 }
 
+private val WaveformHeight = 64.dp
+
 private fun hint(phase: RecordPhase): String = when (phase) {
     RecordPhase.READY -> "Appuie sur le micro pour enregistrer"
     RecordPhase.RECORDING -> "Enregistrement en cours… appuie pour arrêter"
@@ -202,6 +223,8 @@ private fun RecordMessage.text(): String = when (this) {
     RecordMessage.SAVED -> "Son ajouté à la bibliothèque et à Accueil"
     RecordMessage.ERROR -> "Une erreur est survenue, réessaie"
 }
+
+private val previewLevels = List(64) { index -> 0.2f + 0.8f * ((index * 37) % 11) / 10f }
 
 @Preview(showBackground = true)
 @Composable
@@ -215,7 +238,10 @@ private fun RecordScreenReadyPreview() {
 @Composable
 private fun RecordScreenRecordingPreview() {
     SoundDeckTheme {
-        RecordScreen(RecordUiState(phase = RecordPhase.RECORDING, elapsedMs = 4_200), {}, {}, {}, {}, {}, {})
+        RecordScreen(
+            RecordUiState(phase = RecordPhase.RECORDING, elapsedMs = 4_200, liveLevels = previewLevels.take(30)),
+            {}, {}, {}, {}, {}, {},
+        )
     }
 }
 
@@ -224,7 +250,12 @@ private fun RecordScreenRecordingPreview() {
 private fun RecordScreenRecordedPreview() {
     SoundDeckTheme {
         RecordScreen(
-            RecordUiState(phase = RecordPhase.RECORDED, elapsedMs = 3_000, name = "Enregistrement 3"),
+            RecordUiState(
+                phase = RecordPhase.RECORDED,
+                elapsedMs = 3_000,
+                name = "Enregistrement 3",
+                waveform = previewLevels,
+            ),
             {}, {}, {}, {}, {}, {},
         )
     }

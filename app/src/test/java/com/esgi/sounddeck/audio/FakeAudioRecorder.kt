@@ -12,6 +12,8 @@ class FakeAudioRecorder : AudioRecorder {
         private set
 
     var failOnStart = false
+    /** Level returned by [maxAmplitude] while recording. */
+    var amplitude = 0
     var capturesAudio = true
 
     override fun start(file: File) {
@@ -25,6 +27,8 @@ class FakeAudioRecorder : AudioRecorder {
         isRecording = false
         return wasRecording && capturesAudio
     }
+
+    override fun maxAmplitude(): Int = if (isRecording) amplitude else 0
 
     override fun release() {
         isRecording = false

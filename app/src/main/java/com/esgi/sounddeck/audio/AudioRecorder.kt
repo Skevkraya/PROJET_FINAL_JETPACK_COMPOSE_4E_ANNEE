@@ -15,6 +15,9 @@ interface AudioRecorder {
     /** Stops the current recording. Returns false if nothing usable was written. */
     fun stop(): Boolean
 
+    /** Highest amplitude (0 to 32767) captured since the previous call; 0 when not recording. */
+    fun maxAmplitude(): Int
+
     /** Stops any recording in progress and frees the microphone. */
     fun release()
 }

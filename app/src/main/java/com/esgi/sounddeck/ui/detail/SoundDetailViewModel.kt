@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.esgi.sounddeck.SoundDeckApplication
 import com.esgi.sounddeck.audio.AudioPlayer
+import com.esgi.sounddeck.audio.WaveformReader
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
@@ -20,10 +21,12 @@ import com.esgi.sounddeck.ui.common.formatLicense
 import com.esgi.sounddeck.ui.common.formatLongDate
 import com.esgi.sounddeck.ui.navigation.Routes
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,12 +38,18 @@ class SoundDetailViewModel(
     private val soundRepository: SoundRepository,
     private val soundboardRepository: SoundboardRepository,
     private val audioPlayer: AudioPlayer,
+    private val waveformReader: WaveformReader,
     private val zoneId: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
 
     private val soundId: Long = checkNotNull(savedStateHandle.get<Long>(Routes.SOUND_ID_ARG)) { "Missing sound id" }
     private val playbackId = "detail-$soundId"
     private val deletion = MutableStateFlow(Deletion.NONE)
+    private val waveform = MutableStateFlow<List<Float>>(emptyList())
+
+    init {
+        viewModelScope.launch { readWaveform() }
+    }
 
     val uiState: StateFlow<SoundDetailUiState> =
         combine(
@@ -48,7 +57,8 @@ class SoundDetailViewModel(
             soundboardRepository.observeButtons(HOME_SOUNDBOARD_ID),
             audioPlayer.state,
             deletion,
-        ) { sound, homeButtons, playback, deletion ->
+            waveform,
+        ) { sound, homeButtons, playback, deletion, waveform ->
             val state: SoundDetailUiState = when {
                 deletion == Deletion.DONE -> SoundDetailUiState.Deleted
                 // While deleting, the sound disappears before the deletion ends: not a missing sound.
@@ -58,6 +68,7 @@ class SoundDetailViewModel(
                     sound = sound.toDetailUi(),
                     homeButtonId = homeButtons.firstOrNull { it.sound.id == soundId }?.id,
                     isPlaying = playback.isActive(playbackId),
+                    waveform = waveform,
                 )
             }
             state
@@ -104,6 +115,17 @@ class SoundDetailViewModel(
         }
     }
 
+    private suspend fun readWaveform() {
+        val sound = soundRepository.observeSound(soundId).first() ?: return
+        waveform.value = try {
+            waveformReader.read(sound.uri, WAVEFORM_BARS)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     override fun onCleared() {
         audioPlayer.release()
     }
@@ -126,6 +148,7 @@ class SoundDetailViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
+        private const val WAVEFORM_BARS = 64
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -135,6 +158,7 @@ class SoundDetailViewModel(
                     soundRepository = container.soundRepository,
                     soundboardRepository = container.soundboardRepository,
                     audioPlayer = container.createAudioPlayer(),
+                    waveformReader = container.waveformReader,
                 )
             }
         }

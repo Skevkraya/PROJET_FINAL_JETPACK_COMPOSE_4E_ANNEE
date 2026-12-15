@@ -16,6 +16,8 @@ sealed interface SoundDetailUiState {
         val sound: SoundDetailUi,
         val homeButtonId: Long?,
         val isPlaying: Boolean,
+        /** Empty while the file is read, or if it cannot be read. */
+        val waveform: List<Float> = emptyList(),
     ) : SoundDetailUiState {
         val isOnSoundboard: Boolean get() = homeButtonId != null
     }
