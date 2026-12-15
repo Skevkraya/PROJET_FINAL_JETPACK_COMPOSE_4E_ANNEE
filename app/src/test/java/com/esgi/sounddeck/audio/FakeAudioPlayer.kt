@@ -12,11 +12,13 @@ class FakeAudioPlayer : AudioPlayer {
     override val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     val playedUris = mutableListOf<String>()
+    val playedClips = mutableListOf<LongRange?>()
     var isReleased = false
         private set
 
-    override fun play(id: String, uri: String) {
+    override fun play(id: String, uri: String, clipMs: LongRange?) {
         playedUris += uri
+        playedClips += clipMs
         _state.update { it.copy(playingIds = it.playingIds + id, failedId = null) }
     }
 
