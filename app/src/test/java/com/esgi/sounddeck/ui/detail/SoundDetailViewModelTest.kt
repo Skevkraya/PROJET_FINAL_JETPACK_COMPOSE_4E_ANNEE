@@ -3,6 +3,7 @@ package com.esgi.sounddeck.ui.detail
 import androidx.lifecycle.SavedStateHandle
 import com.esgi.sounddeck.audio.FakeAudioPlayer
 import com.esgi.sounddeck.audio.FakeWaveformReader
+import com.esgi.sounddeck.audio.POSITION_INTERVAL_MS
 import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
@@ -15,8 +16,10 @@ import com.esgi.sounddeck.ui.navigation.Routes
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SoundDetailViewModelTest {
 
     @get:Rule
@@ -210,5 +214,20 @@ class SoundDetailViewModelTest {
         viewModel.onExport("content://downloads/42")
 
         assertEquals(DetailMessage.EXPORT_FAILED, viewModel.loaded().message)
+    }
+
+    @Test
+    fun `while the sound plays, its position is exposed, and cleared when it stops`() = runTest {
+        val viewModel = createViewModel(soundId = 1)
+        backgroundScope.launch(mainDispatcherRule.dispatcher) { viewModel.playbackPositionMs.collect {} }
+        assertNull(viewModel.playbackPositionMs.value)
+
+        viewModel.onTogglePlay()
+        audioPlayer.positions["detail-1"] = 1_200
+        advanceTimeBy(POSITION_INTERVAL_MS + 1)
+        assertEquals(1_200L, viewModel.playbackPositionMs.value)
+
+        viewModel.onTogglePlay()
+        assertNull(viewModel.playbackPositionMs.value)
     }
 }

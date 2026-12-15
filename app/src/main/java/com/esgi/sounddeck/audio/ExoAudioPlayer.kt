@@ -55,6 +55,8 @@ class ExoAudioPlayer(private val context: Context) : AudioPlayer {
         return builder.build()
     }
 
+    override fun positionMs(id: String): Long? = players[id]?.currentPosition
+
     override fun stop(id: String) {
         players.remove(id)?.release()
         publish()

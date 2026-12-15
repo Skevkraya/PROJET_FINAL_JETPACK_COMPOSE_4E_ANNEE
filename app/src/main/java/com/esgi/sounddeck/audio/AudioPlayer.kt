@@ -20,6 +20,12 @@ interface AudioPlayer {
 
     fun stop(id: String)
 
+    /**
+     * Current position of [id] in milliseconds, from the start of its clip if it has one;
+     * null when [id] is not playing.
+     */
+    fun positionMs(id: String): Long?
+
     fun stopAll()
 
     fun release()

@@ -56,6 +56,7 @@ fun EditRoute(
     viewModel: EditViewModel = viewModel(factory = EditViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val playbackPosition = viewModel.playbackPositionMs.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStopPreview() }
@@ -77,6 +78,7 @@ fun EditRoute(
             onTogglePreview = viewModel::onTogglePreview,
             onSave = viewModel::onSave,
             onCancel = onCancel,
+            playbackPositionMs = { playbackPosition.value },
         )
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
@@ -92,6 +94,7 @@ fun EditScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    playbackPositionMs: () -> Long? = { null },
 ) {
     Box(modifier.fillMaxSize()) {
         when (uiState) {
@@ -111,6 +114,7 @@ fun EditScreen(
                 onTogglePreview = onTogglePreview,
                 onSave = onSave,
                 onCancel = onCancel,
+                playbackPositionMs = playbackPositionMs,
             )
         }
     }
@@ -125,6 +129,7 @@ private fun Editor(
     onTogglePreview: () -> Unit,
     onSave: () -> Unit,
     onCancel: () -> Unit,
+    playbackPositionMs: () -> Long?,
 ) {
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -143,7 +148,7 @@ private fun Editor(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
-            CutCard(editing, onSelectionChange, onTogglePreview)
+            CutCard(editing, playbackPositionMs, onSelectionChange, onTogglePreview)
             VolumeSection(editing.gainPercent, onGainChange)
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -180,6 +185,7 @@ private fun Editor(
 @Composable
 private fun CutCard(
     editing: EditUiState.Editing,
+    playbackPositionMs: () -> Long?,
     onSelectionChange: (Long, Long) -> Unit,
     onTogglePreview: () -> Unit,
 ) {
@@ -195,6 +201,8 @@ private fun CutCard(
                 WaveformBars(
                     levels = editing.waveform,
                     highlight = editing.startMs / duration..editing.endMs / duration,
+                    // The preview position starts at the beginning of the selection.
+                    progress = { playbackPositionMs()?.let { (editing.startMs + it) / duration } },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp),
