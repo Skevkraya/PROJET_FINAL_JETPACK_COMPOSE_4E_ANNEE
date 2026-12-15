@@ -35,7 +35,7 @@ onglets ; le Détail et l'Édition s'ouvrent à partir d'un son.
 | **Bibliothèque** | Tous les sons, du plus récent au plus ancien, avec origine, durée et date. Filtres *Tous / Enregistrés / Importés / Favoris*, recherche par nom, favori et suppression (avec confirmation) depuis le menu de chaque ligne. |
 | **Recherche** | Recherche dans le catalogue Freesound pendant la frappe (une seule requête quand on s'arrête de taper), écoute des extraits en streaming, **import** d'un son dans la bibliothèque. Les dernières recherches restent consultables **hors ligne**. |
 | **Enregistrement** | Enregistrement au micro avec chrono et **forme d'onde en direct**, réécoute, nom proposé automatiquement, sauvegarde dans la bibliothèque et sur la soundboard. Écran d'explication si le micro est refusé. |
-| **Détail d'un son** | Forme d'onde et lecture, nom, origine, durée, date d'ajout, auteur et licence (sons Freesound). Favori, ajout ou retrait de la soundboard, édition, suppression avec confirmation. |
+| **Détail d'un son** | Forme d'onde et lecture, nom, origine, durée, date d'ajout, auteur et licence (sons Freesound). Favori, ajout ou retrait de la soundboard, édition, **export vers les fichiers du téléphone**, suppression avec confirmation. |
 | **Édition** | Découpe du son sur sa forme d'onde, écoute de la sélection seule, volume de 0 à 200 %. Le résultat est enregistré comme une **copie** : l'original reste intact. |
 | **Paramètres** | Thème *Système / Clair / Sombre* (mémorisé), vidage du cache des recherches. |
 
@@ -176,6 +176,7 @@ com.esgi.sounddeck
 | Base de données | **Room**, version 2 avec migration | Clés étrangères en cascade (supprimer un son retire ses boutons), données de démonstration au premier lancement, migration qui conserve les sons existants. |
 | Fichiers audio | Stockage interne privé | Les sons enregistrés, importés ou édités sont des fichiers de l'application, toujours disponibles hors ligne. Une opération ratée ne laisse ni fichier orphelin ni ligne sans fichier. |
 | Préférences | **DataStore Preferences** | Thème choisi, lu en `Flow`. |
+| Export | Sélecteur de fichiers du système (`CreateDocument`) | L'utilisateur choisit l'emplacement : aucune permission de stockage n'est nécessaire. |
 | Permissions | `RECORD_AUDIO` à l'exécution | Distinction entre « jamais demandée » et « refusée définitivement », avec accès aux réglages du téléphone. |
 | Clé d'API | `local.properties` → `BuildConfig` | La clé n'est jamais versionnée. |
 
@@ -216,7 +217,8 @@ Sont exclus du calcul : les fonctions `@Composable` et `@Preview` (interface), l
 `MainActivity`, `SoundDeckApplication`, `ExoAudioPlayer` (lecture audio réelle, qui nécessite un appareil ;
 les ViewModels sont testés avec `FakeAudioPlayer`), `MediaAudioRecorder` (enregistrement réel au micro ;
 `RecordViewModel` est testé avec `FakeAudioRecorder`), `MediaWaveformReader` et `MediaAudioEditor` (décodage et
-encodage audio réels ; le calcul de la forme d'onde et du volume est testé à part), `MicPermissionState` (demande de
+encodage audio réels ; le calcul de la forme d'onde et du volume est testé à part), `ContentResolverSoundExporter`
+(copie vers le sélecteur de fichiers du système), `MicPermissionState` (demande de
 permission au système ; la règle de décision `resolveMicPermissionStatus` est testée à part), `DefaultAppContainer`
 et `FreesoundApiFactory` (assemblage des dépendances et du client réseau), la base Room (`SoundDeckDatabase`,
 `SeedCallback` et le code généré `*_Impl`, couverts par les tests instrumentés de `app/src/androidTest`) et les
@@ -246,4 +248,4 @@ classes générées (`BuildConfig`, `ComposableSingletons`).
   copie créée.
 - **Clé d'API :** placée dans `BuildConfig`, elle reste lisible dans l'APK. Une application publiée passerait par
   un serveur intermédiaire.
-- Personnalisation des boutons, réorganisation par glisser-déposer, import et export de fichiers du téléphone.
+- Personnalisation des boutons, réorganisation par glisser-déposer, import de fichiers audio du téléphone.

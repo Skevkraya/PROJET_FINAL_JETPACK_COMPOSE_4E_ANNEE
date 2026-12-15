@@ -13,6 +13,7 @@ import com.esgi.sounddeck.audio.MediaAudioEditor
 import com.esgi.sounddeck.audio.MediaAudioRecorder
 import com.esgi.sounddeck.audio.MediaWaveformReader
 import com.esgi.sounddeck.audio.WaveformReader
+import com.esgi.sounddeck.data.file.ContentResolverSoundExporter
 import com.esgi.sounddeck.data.file.InternalSoundFileStorage
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.data.local.SoundDeckDatabase
@@ -27,6 +28,7 @@ import com.esgi.sounddeck.data.repository.RoomSoundRepository
 import com.esgi.sounddeck.data.repository.RoomSoundboardRepository
 import com.esgi.sounddeck.domain.repository.FreesoundRepository
 import com.esgi.sounddeck.domain.repository.SettingsRepository
+import com.esgi.sounddeck.domain.repository.SoundExporter
 import com.esgi.sounddeck.domain.repository.SoundImporter
 import com.esgi.sounddeck.domain.repository.SoundRepository
 import com.esgi.sounddeck.domain.repository.SoundboardRepository
@@ -41,6 +43,7 @@ interface AppContainer {
     val soundFileStorage: SoundFileStorage
     val freesoundRepository: FreesoundRepository
     val soundImporter: SoundImporter
+    val soundExporter: SoundExporter
     val settingsRepository: SettingsRepository
 
     /** Creates a new player; the caller owns it and must release it. */
@@ -83,6 +86,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     override val freesoundRepository: FreesoundRepository by lazy {
         CachedFreesoundRepository(FreesoundRemoteDataSource(freesoundApi), database.searchCacheDao())
     }
+
+    override val soundExporter: SoundExporter by lazy { ContentResolverSoundExporter(context) }
 
     override val soundImporter: SoundImporter by lazy {
         FreesoundSoundImporter(FreesoundAudioDownloader(freesoundApi), soundFileStorage, soundRepository)
