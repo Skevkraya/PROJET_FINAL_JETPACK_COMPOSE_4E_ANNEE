@@ -9,6 +9,7 @@ import com.esgi.sounddeck.domain.repository.FakeSoundboardRepository
 import com.esgi.sounddeck.domain.sound
 import com.esgi.sounddeck.testing.MainDispatcherRule
 import com.esgi.sounddeck.ui.record.RecordMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -18,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class QuickRecordViewModelTest {
 
     @get:Rule

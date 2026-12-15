@@ -10,6 +10,7 @@ import com.esgi.sounddeck.domain.repository.FakeSoundRepository
 import com.esgi.sounddeck.domain.repository.FakeSoundboardRepository
 import com.esgi.sounddeck.domain.sound
 import com.esgi.sounddeck.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -21,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecordViewModelTest {
 
     @get:Rule
