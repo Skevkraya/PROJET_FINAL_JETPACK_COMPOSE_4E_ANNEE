@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.esgi.sounddeck.BuildConfig
 import com.esgi.sounddeck.audio.AudioPlayer
+import com.esgi.sounddeck.audio.AudioRecorder
 import com.esgi.sounddeck.audio.ExoAudioPlayer
+import com.esgi.sounddeck.audio.MediaAudioRecorder
 import com.esgi.sounddeck.data.file.InternalSoundFileStorage
 import com.esgi.sounddeck.data.file.SoundFileStorage
 import com.esgi.sounddeck.data.local.SoundDeckDatabase
@@ -39,6 +41,9 @@ interface AppContainer {
 
     /** Creates a new player; the caller owns it and must release it. */
     fun createAudioPlayer(): AudioPlayer
+
+    /** Creates a new recorder; the caller owns it and must release it. */
+    fun createAudioRecorder(): AudioRecorder
 }
 
 /**
@@ -80,6 +85,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override fun createAudioPlayer(): AudioPlayer = ExoAudioPlayer(context)
+
+    override fun createAudioRecorder(): AudioRecorder = MediaAudioRecorder(context)
 
     private companion object {
         const val SOUNDS_DIRECTORY = "sounds"

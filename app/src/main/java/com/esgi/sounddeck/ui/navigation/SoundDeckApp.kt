@@ -25,7 +25,7 @@ import com.esgi.sounddeck.R
 import com.esgi.sounddeck.ui.detail.SoundDetailRoute
 import com.esgi.sounddeck.ui.edit.EditSoundScreen
 import com.esgi.sounddeck.ui.library.LibraryRoute
-import com.esgi.sounddeck.ui.record.RecordScreen
+import com.esgi.sounddeck.ui.record.RecordRoute
 import com.esgi.sounddeck.ui.search.SearchRoute
 import com.esgi.sounddeck.ui.settings.SettingsScreen
 import com.esgi.sounddeck.ui.soundboard.SoundboardRoute
@@ -97,7 +97,7 @@ fun SoundDeckApp() {
                 )
             }
             composable(Routes.SEARCH) { SearchRoute() }
-            composable(Routes.RECORD) { RecordScreen() }
+            composable(Routes.RECORD) { RecordRoute() }
             composable(Routes.SETTINGS) { SettingsScreen() }
 
             // Route avec argument : on déclare son nom et son type (Long).
