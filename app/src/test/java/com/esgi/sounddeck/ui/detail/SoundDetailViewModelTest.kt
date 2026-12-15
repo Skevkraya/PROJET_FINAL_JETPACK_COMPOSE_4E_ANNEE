@@ -7,10 +7,12 @@ import com.esgi.sounddeck.domain.model.HOME_SOUNDBOARD_ID
 import com.esgi.sounddeck.domain.model.Sound
 import com.esgi.sounddeck.domain.model.SoundOrigin
 import com.esgi.sounddeck.domain.model.SoundboardButton
+import com.esgi.sounddeck.domain.repository.FakeSoundExporter
 import com.esgi.sounddeck.domain.repository.FakeSoundRepository
 import com.esgi.sounddeck.domain.repository.FakeSoundboardRepository
 import com.esgi.sounddeck.testing.MainDispatcherRule
 import com.esgi.sounddeck.ui.navigation.Routes
+import java.io.IOException
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.launch
@@ -54,6 +56,7 @@ class SoundDetailViewModelTest {
     )
     private val audioPlayer = FakeAudioPlayer()
     private val waveformReader = FakeWaveformReader()
+    private val soundExporter = FakeSoundExporter()
 
     private fun TestScope.createViewModel(soundId: Long): SoundDetailViewModel {
         val viewModel = SoundDetailViewModel(
@@ -62,6 +65,7 @@ class SoundDetailViewModelTest {
             soundboardRepository = soundboardRepository,
             audioPlayer = audioPlayer,
             waveformReader = waveformReader,
+            soundExporter = soundExporter,
             zoneId = ZoneOffset.UTC,
         )
         backgroundScope.launch(mainDispatcherRule.dispatcher) { viewModel.uiState.collect {} }
@@ -178,5 +182,33 @@ class SoundDetailViewModelTest {
 
         assertEquals("Applaudissements", viewModel.loaded().sound.name)
         assertTrue(viewModel.loaded().waveform.isEmpty())
+    }
+
+    @Test
+    fun `the export file name uses the sound name and extension`() = runTest {
+        assertEquals("Mon rire.m4a", createViewModel(soundId = 2).loaded().sound.exportFileName)
+    }
+
+    @Test
+    fun `exporting copies the sound to the chosen document`() = runTest {
+        val viewModel = createViewModel(soundId = 1)
+
+        viewModel.onExport("content://downloads/42")
+
+        assertEquals(listOf(applause.uri to "content://downloads/42"), soundExporter.exports)
+        assertEquals(DetailMessage.EXPORTED, viewModel.loaded().message)
+
+        viewModel.onMessageShown()
+        assertNull(viewModel.loaded().message)
+    }
+
+    @Test
+    fun `a failed export is reported`() = runTest {
+        soundExporter.error = IOException("Document deleted")
+        val viewModel = createViewModel(soundId = 1)
+
+        viewModel.onExport("content://downloads/42")
+
+        assertEquals(DetailMessage.EXPORT_FAILED, viewModel.loaded().message)
     }
 }
