@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -164,8 +163,7 @@ class RecordViewModel(
 
     private suspend fun suggestName() {
         val name = try {
-            val recordedCount = soundRepository.observeSounds().first().count { it.origin == SoundOrigin.RECORDED }
-            "Enregistrement ${recordedCount + 1}"
+            soundRepository.nextRecordingName()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
