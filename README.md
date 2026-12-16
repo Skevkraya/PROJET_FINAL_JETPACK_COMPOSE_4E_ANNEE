@@ -1,3 +1,7 @@
+Groupe : 
+Augustin DESOMBRE
+Sandrine EBELEBE
+
 # SoundDeck
 
 **SoundDeck transforme le téléphone en console de sons personnelle.** Chaque son est un bouton, joué en un seul appui.
